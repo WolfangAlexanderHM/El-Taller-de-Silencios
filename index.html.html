@@ -1,0 +1,2093 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>El Taller de Silencios — Manufactura Sonora</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Inter:wght@300;400;500&family=Space+Mono:ital,wght@0,400;1,400&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-base: #0a0a0c;
+      --accent-glow: rgba(59, 130, 246, 0.16);
+      --accent-solid: #3b82f6;
+    }
+
+    body {
+      background-color: var(--bg-base);
+      color: #e7e5e4;
+      font-family: 'Inter', sans-serif;
+      transition: background-color 1.1s cubic-bezier(0.22, 1, 0.36, 1);
+      overflow-x: hidden;
+    }
+
+    .font-serif-poetic {
+      font-family: 'Cormorant Garamond', Georgia, serif;
+    }
+
+    .font-mono-label {
+      font-family: 'Space Mono', monospace;
+    }
+
+    .paper-grain {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 40;
+      opacity: 0.035;
+      background-image: radial-gradient(#ffffff 0.75px, transparent 0.75px);
+      background-size: 16px 16px;
+    }
+
+    .ambient-halo {
+      position: fixed;
+      top: -15%;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 90vw;
+      height: 75vh;
+      border-radius: 9999px;
+      background: radial-gradient(circle, var(--accent-glow) 0%, transparent 70%);
+      filter: blur(65px);
+      pointer-events: none;
+      z-index: 0;
+      transition: background 1.3s ease;
+    }
+
+    .card-surface {
+      background: rgba(24, 24, 27, 0.55);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      transition: all 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .card-surface:hover {
+      border-color: rgba(255, 255, 255, 0.24);
+      background: rgba(32, 32, 36, 0.75);
+    }
+
+    .card-selected {
+      border-color: var(--accent-solid) !important;
+      background: rgba(39, 39, 44, 0.88) !important;
+      box-shadow: 0 0 26px -6px var(--accent-glow);
+    }
+
+    /* Dispersión de palabras en la pantalla de entrada */
+    .dispersible-word {
+      display: inline-block;
+      transition: transform 1.4s cubic-bezier(0.22, 1, 0.36, 1), opacity 1.15s ease, filter 1.15s ease;
+      will-change: transform, opacity;
+    }
+
+    .word-dispersed {
+      opacity: 0 !important;
+      filter: blur(4px);
+      transform: translate(var(--dx, 0px), var(--dy, -120px)) rotate(var(--rot, 0deg)) scale(0.86);
+    }
+
+    .word-key-highlight {
+      color: #fafaf9;
+      text-shadow: 0 0 24px rgba(255, 255, 255, 0.32);
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .animate-fade-in {
+      animation: fadeIn 0.7s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    .certificate-paper {
+      background: linear-gradient(180deg, #f5f2eb 0%, #ebe5d8 100%);
+      color: #1c1917;
+      box-shadow: 0 25px 60px -15px rgba(0, 0, 0, 0.8);
+    }
+  </style>
+</head>
+<body class="min-h-screen antialiased selection:bg-stone-700 selection:text-stone-100">
+  <div class="paper-grain"></div>
+  <div id="ambientHalo" class="ambient-halo"></div>
+
+  <!-- PANTALLA 1: ENTRADA -->
+  <section id="welcomeScreen" class="relative z-10 min-h-screen flex flex-col items-center justify-center px-6 text-center overflow-hidden">
+    <div class="max-w-2xl mx-auto space-y-8 animate-fade-in">
+      <p id="welcomeEyebrow" class="font-mono-label text-xs uppercase tracking-[0.28em] text-stone-400">
+        <!-- Dispersable -->
+      </p>
+
+      <h1 id="welcomeTitle" class="font-serif-poetic text-5xl sm:text-6xl md:text-7xl font-normal tracking-tight text-stone-100 leading-[1.08]">
+        <!-- Dispersable -->
+      </h1>
+
+      <p id="welcomeEpigraph" class="font-serif-poetic italic text-2xl sm:text-3xl text-stone-300 leading-relaxed max-w-xl mx-auto">
+        <!-- Dispersable -->
+      </p>
+
+      <div id="welcomeActions" class="pt-4 transition-opacity duration-500">
+        <button id="enterBtn" class="group relative inline-flex items-center gap-3 px-8 py-4 rounded-full bg-stone-100 text-stone-950 font-medium text-sm tracking-wide hover:bg-white transition-all duration-300 shadow-lg hover:shadow-stone-100/15 cursor-pointer">
+          <span>Fabrica tu silencio</span>
+          <svg class="w-4 h-4 transition-transform duration-300 group-hover:translate-x-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M17 8l4 4m0 0l-4 4m4-4H3"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- PANTALLA 2: EL TALLER DE SILENCIOS -->
+  <main id="workshopScreen" class="hidden relative z-10 max-w-5xl mx-auto px-4 sm:px-8 py-8 sm:py-12 space-y-10">
+    
+    <!-- Barra superior -->
+    <header class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-stone-800/80 pb-6">
+      <div class="flex items-center gap-3">
+        <span id="statusDot" class="w-2.5 h-2.5 rounded-full bg-blue-500 transition-colors duration-500"></span>
+        <h2 class="font-serif-poetic text-3xl sm:text-4xl text-stone-100">El Taller de Silencios</h2>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2.5 self-start sm:self-auto">
+        <!-- Botón Sonido Puro -->
+        <button id="pureSoundBtn" class="px-4 py-2.5 rounded-full card-surface text-xs font-mono-label text-stone-200 hover:text-white flex items-center gap-2 cursor-pointer">
+          <span id="pureSoundDot" class="w-2 h-2 rounded-full bg-emerald-400"></span>
+          <span>Sonido Puro</span>
+        </button>
+
+        <!-- Botón Escuchar / Silenciar -->
+        <button id="togglePlayBtn" class="px-4 py-2.5 rounded-full card-surface text-xs font-mono-label text-stone-200 hover:text-white cursor-pointer">
+          Silenciar
+        </button>
+
+        <!-- Botón Certificado -->
+        <button id="openCertBtn" class="px-4 py-2.5 rounded-full bg-stone-100 text-stone-950 text-xs font-mono-label font-medium hover:bg-white transition-colors cursor-pointer">
+          Emitir Certificado
+        </button>
+      </div>
+    </header>
+
+    <!-- Cabezote: Nombre + Poema a la izquierda / Espectro a la derecha -->
+    <section class="card-surface rounded-2xl p-6 sm:p-8 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
+      <div class="space-y-2 max-w-xl">
+        <h3 id="combinedTitle" class="font-serif-poetic text-4xl sm:text-5xl text-stone-100 font-medium tracking-tight">
+          Azul Náufrago
+        </h3>
+        <p id="constructedPoem" class="font-serif-poetic italic text-xl sm:text-2xl text-stone-300 leading-relaxed">
+          Inundar la soledad en palabras para lanzarlas al viento
+        </p>
+      </div>
+      <div class="w-full md:w-72 h-24 shrink-0">
+        <canvas id="spectrumCanvas" class="w-full h-full block"></canvas>
+      </div>
+    </section>
+
+    <!-- PASO 1: EL COLOR -->
+    <section class="space-y-4">
+      <h4 class="font-mono-label text-xs uppercase tracking-[0.2em] text-stone-400">
+        Paso 1: El Color - El Eco Cromático
+      </h4>
+      <div id="colorGrid" class="grid grid-cols-2 sm:grid-cols-5 gap-3"></div>
+    </section>
+
+    <!-- PASO 2: EL MODO -->
+    <section class="space-y-4">
+      <h4 class="font-mono-label text-xs uppercase tracking-[0.2em] text-stone-400">
+        Paso 2: El Modo - El Grito en la Oscuridad
+      </h4>
+      <div id="modeGrid" class="grid grid-cols-2 sm:grid-cols-5 gap-3"></div>
+      <div id="pazNotice" class="hidden card-surface rounded-xl p-4 border-amber-300/30 flex items-center justify-between gap-4">
+        <p class="font-serif-poetic italic text-lg text-stone-200">
+          Lo Absoluto no está disponible en este catálogo.
+        </p>
+        <button id="closePazNotice" class="text-xs font-mono-label text-stone-400 hover:text-stone-100 cursor-pointer">
+          Cerrar
+        </button>
+      </div>
+    </section>
+
+    <!-- PASO 3: LA INTENSIDAD -->
+    <section class="space-y-4 pb-8">
+      <h4 class="font-mono-label text-xs uppercase tracking-[0.2em] text-stone-400">
+        Paso 3: La intensidad - El Volumen del Ego
+      </h4>
+      <div id="intensityGrid" class="grid grid-cols-1 sm:grid-cols-3 gap-3"></div>
+    </section>
+  </main>
+
+  <!-- MODAL: CERTIFICADO DE AUTENTICIDAD -->
+  <div id="certificateModal" class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-4 overflow-y-auto">
+    <div class="certificate-paper max-w-xl w-full rounded-2xl p-7 sm:p-10 relative animate-fade-in my-8 border border-stone-400/70">
+      <!-- Marco interior doble -->
+      <div class="border border-stone-400/60 rounded-xl p-6 sm:p-8 space-y-6 relative">
+        
+        <!-- Encabezado oficial -->
+        <div class="flex items-start justify-between gap-4 border-b border-stone-400/60 pb-4">
+          <div>
+            <p class="font-mono-label text-[10px] uppercase tracking-[0.22em] text-stone-600">
+              Sistema de Comercio Intangible
+            </p>
+            <h3 class="font-serif-poetic text-3xl sm:text-4xl font-semibold text-stone-900 mt-1">
+              Certificado de Autenticidad.
+            </h3>
+          </div>
+          <div class="text-right font-mono-label text-[11px] text-stone-600 shrink-0">
+            <div id="certSerial">REG. N.º 001</div>
+            <div id="certDate" class="mt-0.5 text-[10px]">--/--/----</div>
+          </div>
+        </div>
+
+        <!-- Cuerpo de certificación con nombre inline -->
+        <div class="font-serif-poetic text-xl sm:text-2xl text-stone-800 leading-relaxed">
+          El sistema de comercio intangible certifica la calidad y la denominación de origen del silencio
+          <span id="certOriginName" class="font-semibold text-stone-950 underline decoration-stone-400/80 underline-offset-4">Verde Salvaje</span>
+          a nombre y propiedad de
+          <input
+            id="customSilenceName"
+            type="text"
+            maxlength="42"
+            placeholder="escriba aquí su nombre"
+            class="inline-block min-w-[210px] sm:min-w-[240px] max-w-full bg-stone-900/[0.04] border-b border-stone-600 px-2 py-0.5 font-serif-poetic italic text-stone-950 placeholder-stone-500 focus:outline-none focus:bg-stone-900/[0.08] focus:border-stone-950 transition-colors"
+          />.
+        </div>
+
+        <!-- Descripción del producto en formato haiku -->
+        <div class="bg-stone-900/[0.035] border border-stone-400/50 rounded-xl p-5 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <span class="font-mono-label text-[11px] uppercase tracking-wider text-stone-600">
+              Descripción del producto:
+            </span>
+            <span id="certColorSwatch" class="w-3.5 h-3.5 rounded-full border border-stone-800/30"></span>
+          </div>
+
+          <div id="certHaikuBlock" class="font-serif-poetic text-2xl sm:text-[26px] text-stone-900 leading-snug pt-1">
+            <p id="haikuLine1" class="font-semibold">Verde Salvaje.</p>
+            <p id="haikuLine2" class="italic">Proteger la vorágine a gritos,</p>
+            <p id="haikuLine3" class="italic">para silenciar el interior.</p>
+          </div>
+        </div>
+
+        <!-- Sello circular institucional -->
+        <div class="flex items-center justify-between pt-2">
+          <div class="flex items-center gap-3">
+            <div id="certSealCircle" class="w-14 h-14 rounded-full border-2 border-stone-700/75 flex items-center justify-center text-center p-1 rotate-[-6deg]">
+              <span class="font-mono-label text-[7px] leading-tight uppercase tracking-wider text-stone-800 font-bold">
+                COMERCIO<br/>INTANGIBLE<br/>VERIFICADO
+              </span>
+            </div>
+            <div class="font-mono-label text-[10px] text-stone-600 leading-relaxed">
+              <div>PIEZA ÚNICA INMATERIAL</div>
+              <div>SIN GARANTÍA DE RETORNO</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Botones de descarga y retorno -->
+        <div class="flex flex-wrap items-center justify-between gap-2.5 pt-4 border-t border-stone-400/60">
+          <div class="flex flex-wrap items-center gap-2">
+            <button id="downloadCertBtn" class="px-4 py-2.5 rounded-lg bg-stone-900 text-stone-100 text-xs font-mono-label hover:bg-stone-800 transition-colors cursor-pointer">
+              Descargar Certificado (.PNG)
+            </button>
+            <button id="downloadWavBtn" class="px-4 py-2.5 rounded-lg bg-stone-800 text-stone-100 text-xs font-mono-label hover:bg-stone-700 transition-colors cursor-pointer">
+              Descargar Audio (30s .WAV)
+            </button>
+          </div>
+
+          <button id="closeCertBtn" class="px-4 py-2.5 rounded-lg border border-stone-500 text-stone-800 text-xs font-mono-label hover:bg-stone-300/50 transition-colors cursor-pointer">
+            Volver al Taller
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * 1. PANTALLA DE ENTRADA Y DISPERSIÓN DE PALABRAS
+     * Últimas 6 palabras en desaparecer: Sonido, Eco, Luz, Silencio, Voz, Oscuridad.
+     */
+    const LAST_SIX_KEYS = ['sonido', 'eco', 'luz', 'silencio', 'voz', 'oscuridad'];
+
+    function cleanToken(word) {
+      return word.toLowerCase().replace(/[.,;"“”¡!¿?]/g, '').trim();
+    }
+
+    function renderWelcomeWords() {
+      const eyebrowEl = document.getElementById('welcomeEyebrow');
+      const titleEl = document.getElementById('welcomeTitle');
+      const epigraphEl = document.getElementById('welcomeEpigraph');
+
+      const eyebrowTokens = ['Manufactura', 'Sonora.'];
+      const titleTokens = ['Mercado', 'de', 'Silencios'];
+      const epigraphTokens = [
+        '“El', 'Sonido', 'es', 'el', 'Eco', 'de', 'la', 'Luz.',
+        'El', 'Silencio', 'es', 'la', 'Voz', 'de', 'la', 'Oscuridad”'
+      ];
+
+      const mapSpans = (tokens, marginClass) => tokens.map(w => {
+        const key = cleanToken(w);
+        const isLastSix = LAST_SIX_KEYS.includes(key);
+        return `<span class="dispersible-word ${marginClass}" data-key="${isLastSix ? key : ''}">${w}</span>`;
+      }).join(' ');
+
+      eyebrowEl.innerHTML = mapSpans(eyebrowTokens, 'mr-2 last:mr-0');
+      titleEl.innerHTML = mapSpans(titleTokens, 'mr-3 last:mr-0');
+      epigraphEl.innerHTML = mapSpans(epigraphTokens, 'mr-2 last:mr-0');
+    }
+
+    function playEntranceDispersion(onFinish) {
+      const actions = document.getElementById('welcomeActions');
+      actions.style.opacity = '0';
+      actions.style.pointerEvents = 'none';
+
+      const allSpans = Array.from(document.querySelectorAll('.dispersible-word'));
+      const nonKeySpans = allSpans.filter(s => !s.dataset.key);
+      const keySpans = allSpans.filter(s => s.dataset.key);
+
+      // Primero dispersar todas las palabras que no pertenecen a las 6 finales
+      nonKeySpans.forEach((span, idx) => {
+        const angle = Math.random() * Math.PI * 2;
+        const dist = 150 + Math.random() * 220;
+        span.style.setProperty('--dx', `${Math.cos(angle) * dist}px`);
+        span.style.setProperty('--dy', `${Math.sin(angle) * dist - 40}px`);
+        span.style.setProperty('--rot', `${(Math.random() - 0.5) * 45}deg`);
+
+        setTimeout(() => {
+          span.classList.add('word-dispersed');
+        }, idx * 45);
+      });
+
+      // Resaltar brevemente las 6 palabras esenciales
+      setTimeout(() => {
+        keySpans.forEach(s => s.classList.add('word-key-highlight'));
+      }, 480);
+
+      // Dispersar al final, en orden exacto: sonido, eco, luz, silencio, voz, oscuridad
+      LAST_SIX_KEYS.forEach((targetKey, idx) => {
+        const matches = keySpans.filter(s => s.dataset.key === targetKey);
+        setTimeout(() => {
+          matches.forEach(span => {
+            const angle = Math.random() * Math.PI * 2;
+            const dist = 170 + Math.random() * 190;
+            span.style.setProperty('--dx', `${Math.cos(angle) * dist}px`);
+            span.style.setProperty('--dy', `${Math.sin(angle) * dist - 50}px`);
+            span.style.setProperty('--rot', `${(Math.random() - 0.5) * 30}deg`);
+            span.classList.add('word-dispersed');
+          });
+        }, 1150 + idx * 180);
+      });
+
+      setTimeout(onFinish, 2600);
+    }
+
+    /**
+     * 2. CATÁLOGO LITERAL (ÚNICAMENTE LAS PALABRAS DEL USUARIO)
+     */
+    const COLORS = [
+      { id: 'azul',     name: 'Azul',     word: 'Inundar',     hex: '#3b82f6', bgTint: '#07111d', glow: 'rgba(59, 130, 246, 0.18)' },
+      { id: 'amarillo', name: 'Amarillo', word: 'Encender',    hex: '#eab308', bgTint: '#161207', glow: 'rgba(234, 179, 8, 0.16)' },
+      { id: 'verde',    name: 'Verde',    word: 'Proteger',    hex: '#22c55e', bgTint: '#08140d', glow: 'rgba(34, 197, 94, 0.16)' },
+      { id: 'negro',    name: 'Negro',    word: 'Ensombrecer', hex: '#27272a', bgTint: '#060608', glow: 'rgba(161, 161, 170, 0.12)' },
+      { id: 'blanco',   name: 'Blanco',   word: 'Apacigüar',   hex: '#f4f4f5', bgTint: '#131417', glow: 'rgba(244, 244, 245, 0.16)' },
+      { id: 'rojo',     name: 'Rojo',     word: 'Latir',       hex: '#ef4444', bgTint: '#180a0b', glow: 'rgba(239, 68, 68, 0.18)' },
+      { id: 'gris',     name: 'Gris',     word: 'Forjar',      hex: '#71717a', bgTint: '#0f1013', glow: 'rgba(113, 113, 122, 0.16)' },
+      { id: 'marron',   name: 'Marrón',   word: 'Sembrar',     hex: '#92400e', bgTint: '#150f0a', glow: 'rgba(146, 64, 14, 0.18)' },
+      { id: 'naranja',  name: 'Naranja',  word: 'Quemar',      hex: '#f97316', bgTint: '#170f08', glow: 'rgba(249, 115, 22, 0.18)' },
+      { id: 'violeta',  name: 'Violeta',  word: 'Soñar',       hex: '#8b5cf6', bgTint: '#120b1a', glow: 'rgba(139, 92, 246, 0.18)' }
+    ];
+
+    const MODES = [
+      { id: 'tinnitus',   name: 'Tinnitus',   phrase: 'Lo Inabsoluto' },
+      { id: 'naufrago',   name: 'Náufrago',   phrase: 'La Soledad' },
+      { id: 'urbano',     name: 'Urbano',     phrase: 'Lo Metalico' },
+      { id: 'festivo',    name: 'Festivo',    phrase: 'La Felicidad' },
+      { id: 'bucolico',   name: 'Bucólico',   phrase: 'Lo Pastoríl' },
+      { id: 'salvaje',    name: 'Salvaje',    phrase: 'La Vorágine' },
+      { id: 'domestico',  name: 'Doméstico',  phrase: 'Lo Costumbrista' },
+      { id: 'duelo',      name: 'Duelo',      phrase: 'La Resignacion' },
+      { id: 'nostalgico', name: 'Nostálgico', phrase: 'El Pasado' },
+      { id: 'paz',        name: 'Paz',        phrase: 'Lo Absoluto', locked: true }
+    ];
+
+    const INTENSITIES = [
+      { id: 'susurros', name: 'En Susurros', desc: 'Para ignorarlo mejor',       gain: 0.22, filterMult: 0.72 },
+      { id: 'palabras', name: 'En Palabras', desc: 'Para lanzarlas al viento', gain: 0.48, filterMult: 1.00 },
+      { id: 'gritos',   name: 'A Gritos',    desc: 'Para silenciar el interior',gain: 0.80, filterMult: 1.28 }
+    ];
+
+    const state = {
+      color: COLORS[0],
+      mode: MODES[1], // Náufrago por defecto
+      intensity: INTENSITIES[1], // En Palabras por defecto
+      isPlaying: true
+    };
+
+    /**
+     * 3. MOTOR DE AUDIO COMBINATORIO (WEB AUDIO API)
+     */
+    class SilenceAudioEngine {
+      constructor() {
+        this.ctx = null;
+        this.masterGain = null;
+        this.analyser = null;
+        this.activeNodes = [];
+        this.schedulerTimers = [];
+      }
+
+      init() {
+        if (this.ctx) {
+          if (this.ctx.state === 'suspended') this.ctx.resume();
+          return;
+        }
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        this.ctx = new AudioCtx();
+
+        this.masterGain = this.ctx.createGain();
+        this.masterGain.gain.value = 0.001;
+
+        this.analyser = this.ctx.createAnalyser();
+        this.analyser.fftSize = 128;
+
+        const compressor = this.ctx.createDynamicsCompressor();
+        compressor.threshold.value = -16;
+        compressor.knee.value = 20;
+        compressor.ratio.value = 5;
+        compressor.attack.value = 0.04;
+        compressor.release.value = 0.25;
+
+        this.masterGain.connect(compressor);
+        compressor.connect(this.analyser);
+        this.analyser.connect(this.ctx.destination);
+      }
+
+      createNoiseBuffer(type = 'pink', duration = 5) {
+        const bufferSize = Math.floor(this.ctx.sampleRate * duration);
+        const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+        const output = buffer.getChannelData(0);
+
+        if (type === 'white') {
+          for (let i = 0; i < bufferSize; i++) {
+            output[i] = (Math.random() * 2 - 1) * 0.45;
+          }
+        } else if (type === 'pink') {
+          let b0 = 0, b1 = 0, b2 = 0, b3 = 0, b4 = 0, b5 = 0, b6 = 0;
+          for (let i = 0; i < bufferSize; i++) {
+            const white = Math.random() * 2 - 1;
+            b0 = 0.99886 * b0 + white * 0.0555179;
+            b1 = 0.99332 * b1 + white * 0.0750759;
+            b2 = 0.96900 * b2 + white * 0.1538520;
+            b3 = 0.86650 * b3 + white * 0.3104856;
+            b4 = 0.55000 * b4 + white * 0.5329522;
+            b5 = -0.7616 * b5 - white * 0.0168980;
+            output[i] = (b0 + b1 + b2 + b3 + b4 + b5 + b6 + white * 0.5362) * 0.065;
+            b6 = white * 0.115926;
+          }
+        } else if (type === 'brown') {
+          let lastOut = 0.0;
+          for (let i = 0; i < bufferSize; i++) {
+            const white = Math.random() * 2 - 1;
+            output[i] = (lastOut + (0.02 * white)) / 1.02;
+            lastOut = output[i];
+            output[i] *= 2.8;
+          }
+        }
+        return buffer;
+      }
+
+      clearCurrentPatch() {
+        const now = this.ctx ? this.ctx.currentTime : 0;
+        this.schedulerTimers.forEach(id => clearInterval(id));
+        this.schedulerTimers = [];
+
+        this.activeNodes.forEach(item => {
+          try {
+            if (item.gain) {
+              item.gain.gain.setTargetAtTime(0.0001, now, 0.12);
+            }
+            setTimeout(() => {
+              try {
+                if (item.node.stop) item.node.stop();
+                item.node.disconnect();
+              } catch (e) {}
+            }, 450);
+          } catch (e) {}
+        });
+        this.activeNodes = [];
+      }
+
+      registerNode(node, gain = null) {
+        this.activeNodes.push({ node, gain });
+      }
+
+      // Reinicio de descanso auditivo ("Sonido Puro")
+      resetPureSound() {
+        this.init();
+        this.clearCurrentPatch();
+        const now = this.ctx.currentTime;
+        this.masterGain.gain.setTargetAtTime(0.0001, now, 0.15);
+
+        // Breve tono sinusoidal puro de descanso antes de volver limpio
+        const pureOsc = this.ctx.createOscillator();
+        const pureGain = this.ctx.createGain();
+        pureOsc.type = 'sine';
+        pureOsc.frequency.setValueAtTime(432, now);
+
+        pureGain.gain.setValueAtTime(0.0001, now);
+        pureGain.gain.linearRampToValueAtTime(0.06, now + 0.18);
+        pureGain.gain.exponentialRampToValueAtTime(0.0001, now + 1.25);
+
+        pureOsc.connect(pureGain);
+        pureGain.connect(this.ctx.destination);
+        pureOsc.start(now);
+        pureOsc.stop(now + 1.3);
+
+        setTimeout(() => {
+          if (state.isPlaying) {
+            this.updateSoundscape();
+          }
+        }, 1350);
+      }
+
+      startCricketsLayer(intensity = 0.022) {
+        const now = this.ctx.currentTime;
+        const carrier = this.ctx.createOscillator();
+        carrier.type = 'sine';
+        carrier.frequency.setValueAtTime(4150, now);
+
+        const chirpOsc = this.ctx.createOscillator();
+        chirpOsc.type = 'sine';
+        chirpOsc.frequency.setValueAtTime(22, now);
+
+        const rhythmOsc = this.ctx.createOscillator();
+        rhythmOsc.type = 'sine';
+        rhythmOsc.frequency.setValueAtTime(0.45, now);
+
+        const vca = this.ctx.createGain();
+        vca.gain.setValueAtTime(0.0001, now);
+
+        const chirpDepth = this.ctx.createGain();
+        chirpDepth.gain.setValueAtTime(intensity * 0.6, now);
+
+        const rhythmDepth = this.ctx.createGain();
+        rhythmDepth.gain.setValueAtTime(intensity * 0.5, now);
+
+        const filter = this.ctx.createBiquadFilter();
+        filter.type = 'bandpass';
+        filter.frequency.value = 4200;
+        filter.Q.value = 4;
+
+        chirpOsc.connect(chirpDepth);
+        chirpDepth.connect(vca.gain);
+        rhythmOsc.connect(rhythmDepth);
+        rhythmDepth.connect(vca.gain);
+
+        carrier.connect(filter);
+        filter.connect(vca);
+        vca.connect(this.masterGain);
+
+        carrier.start(now);
+        chirpOsc.start(now);
+        rhythmOsc.start(now);
+
+        this.registerNode(carrier, vca);
+        this.registerNode(chirpOsc);
+        this.registerNode(rhythmOsc);
+      }
+
+      startFestiveMusic(colorId) {
+        const scales = {
+          azul:     [261.63, 329.63, 392.00, 493.88, 587.33],
+          amarillo: [65.41, 73.42, 82.41, 98.00],
+          verde:    [293.66, 349.23, 440.00, 523.25],
+          negro:    [110.00, 130.81, 164.81, 196.00],
+          blanco:   [329.63, 392.00, 493.88, 659.25],
+          rojo:     [196.00, 246.94, 293.66, 369.99],
+          gris:     [220.00, 261.63, 329.63, 392.00],
+          marron:   [174.61, 220.00, 261.63, 329.63],
+          naranja:  [246.94, 293.66, 369.99, 440.00],
+          violeta:  [207.65, 246.94, 311.13, 392.00]
+        };
+
+        const notes = scales[colorId] || scales.azul;
+        let step = 0;
+
+        const isClubBathroom = colorId === 'amarillo';
+        const busFilter = this.ctx.createBiquadFilter();
+        busFilter.type = 'lowpass';
+        busFilter.frequency.value = isClubBathroom ? 195 : 2200;
+        busFilter.Q.value = isClubBathroom ? 2.8 : 0.7;
+        busFilter.connect(this.masterGain);
+
+        const tempoMs = isClubBathroom ? 480 : 650;
+
+        const playStep = () => {
+          if (!this.ctx || !state.isPlaying) return;
+          const now = this.ctx.currentTime;
+
+          if (step % 2 === 0 || isClubBathroom) {
+            const kickOsc = this.ctx.createOscillator();
+            const kickGain = this.ctx.createGain();
+            kickOsc.type = 'sine';
+            kickOsc.frequency.setValueAtTime(isClubBathroom ? 95 : 75, now);
+            kickOsc.frequency.exponentialRampToValueAtTime(36, now + 0.18);
+
+            kickGain.gain.setValueAtTime(0.001, now);
+            kickGain.gain.linearRampToValueAtTime(isClubBathroom ? 0.36 : 0.12, now + 0.015);
+            kickGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.24);
+
+            kickOsc.connect(kickGain);
+            kickGain.connect(busFilter);
+            kickOsc.start(now);
+            kickOsc.stop(now + 0.26);
+          }
+
+          const noteFreq = notes[step % notes.length];
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+
+          osc.type = colorId === 'azul' ? 'sine' : 'triangle';
+          osc.frequency.setValueAtTime(noteFreq, now);
+
+          const peak = isClubBathroom ? 0.14 : 0.075;
+          gain.gain.setValueAtTime(0.0001, now);
+          gain.gain.linearRampToValueAtTime(peak, now + 0.04);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.75);
+
+          osc.connect(gain);
+          gain.connect(busFilter);
+          osc.start(now);
+          osc.stop(now + 0.8);
+
+          if (colorId === 'azul' && step % 2 === 1) {
+            const bell = this.ctx.createOscillator();
+            const bellGain = this.ctx.createGain();
+            bell.type = 'sine';
+            bell.frequency.setValueAtTime(noteFreq * 4, now);
+            bellGain.gain.setValueAtTime(0.0001, now);
+            bellGain.gain.linearRampToValueAtTime(0.032, now + 0.01);
+            bellGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.45);
+            bell.connect(bellGain);
+            bellGain.connect(this.masterGain);
+            bell.start(now);
+            bell.stop(now + 0.48);
+          }
+
+          step++;
+        };
+
+        playStep();
+        const timer = setInterval(playStep, tempoMs);
+        this.schedulerTimers.push(timer);
+      }
+
+      triggerEvent(type) {
+        if (!this.ctx || !state.isPlaying) return;
+        const now = this.ctx.currentTime;
+
+        if (type === 'rain_pavement') {
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          const f = 1100 + Math.random() * 850;
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(f, now);
+          osc.frequency.exponentialRampToValueAtTime(f * 1.45, now + 0.06);
+
+          gain.gain.setValueAtTime(0.0001, now);
+          gain.gain.linearRampToValueAtTime(0.055, now + 0.008);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.11);
+
+          osc.connect(gain);
+          gain.connect(this.masterGain);
+          osc.start(now);
+          osc.stop(now + 0.12);
+
+        } else if (type === 'tear_sob') {
+          const drop = this.ctx.createOscillator();
+          const dropGain = this.ctx.createGain();
+          drop.type = 'sine';
+          drop.frequency.setValueAtTime(780, now);
+          drop.frequency.exponentialRampToValueAtTime(1240, now + 0.09);
+          dropGain.gain.setValueAtTime(0.0001, now);
+          dropGain.gain.linearRampToValueAtTime(0.05, now + 0.01);
+          dropGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.16);
+          drop.connect(dropGain);
+          dropGain.connect(this.masterGain);
+          drop.start(now);
+          drop.stop(now + 0.18);
+
+          if (Math.random() > 0.45) {
+            const buf = this.createNoiseBuffer('pink', 0.9);
+            const src = this.ctx.createBufferSource();
+            src.buffer = buf;
+            const filter = this.ctx.createBiquadFilter();
+            filter.type = 'bandpass';
+            filter.frequency.setValueAtTime(420, now + 0.2);
+            filter.frequency.linearRampToValueAtTime(290, now + 0.85);
+            filter.Q.value = 3.5;
+
+            const sGain = this.ctx.createGain();
+            sGain.gain.setValueAtTime(0.0001, now + 0.2);
+            sGain.gain.linearRampToValueAtTime(0.065, now + 0.35);
+            sGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.9);
+
+            src.connect(filter);
+            filter.connect(sGain);
+            sGain.connect(this.masterGain);
+            src.start(now + 0.2);
+          }
+
+        } else if (type === 'distant_car') {
+          const buf = this.createNoiseBuffer('brown', 3.2);
+          const src = this.ctx.createBufferSource();
+          src.buffer = buf;
+
+          const filter = this.ctx.createBiquadFilter();
+          filter.type = 'lowpass';
+          filter.frequency.setValueAtTime(120, now);
+          filter.frequency.linearRampToValueAtTime(260, now + 1.4);
+          filter.frequency.linearRampToValueAtTime(110, now + 3.0);
+
+          const gain = this.ctx.createGain();
+          gain.gain.setValueAtTime(0.0001, now);
+          gain.gain.linearRampToValueAtTime(0.08, now + 1.4);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + 3.1);
+
+          src.connect(filter);
+          filter.connect(gain);
+          gain.connect(this.masterGain);
+          src.start(now);
+
+        } else if (type === 'fire_crackle') {
+          const buf = this.createNoiseBuffer('white', 0.045);
+          const src = this.ctx.createBufferSource();
+          src.buffer = buf;
+          const filter = this.ctx.createBiquadFilter();
+          filter.type = 'bandpass';
+          filter.frequency.value = 2100 + Math.random() * 2600;
+          filter.Q.value = 3.2;
+
+          const gain = this.ctx.createGain();
+          gain.gain.setValueAtTime(0.065, now);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.04);
+
+          src.connect(filter);
+          filter.connect(gain);
+          gain.connect(this.masterGain);
+          src.start(now);
+
+        } else if (type === 'axe_chop') {
+          const osc = this.ctx.createOscillator();
+          const oscGain = this.ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(145, now);
+          osc.frequency.exponentialRampToValueAtTime(48, now + 0.14);
+
+          oscGain.gain.setValueAtTime(0.24, now);
+          oscGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.18);
+
+          const buf = this.createNoiseBuffer('pink', 0.14);
+          const src = this.ctx.createBufferSource();
+          src.buffer = buf;
+          const f = this.ctx.createBiquadFilter();
+          f.type = 'bandpass';
+          f.frequency.value = 980;
+          const nGain = this.ctx.createGain();
+          nGain.gain.setValueAtTime(0.16, now);
+          nGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.13);
+
+          osc.connect(oscGain);
+          oscGain.connect(this.masterGain);
+          src.connect(f);
+          f.connect(nGain);
+          nGain.connect(this.masterGain);
+
+          osc.start(now);
+          osc.stop(now + 0.19);
+          src.start(now);
+
+        } else if (type === 'distant_hammer') {
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(680, now);
+          osc.frequency.exponentialRampToValueAtTime(520, now + 0.12);
+
+          gain.gain.setValueAtTime(0.045, now);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.22);
+
+          osc.connect(gain);
+          gain.connect(this.masterGain);
+          osc.start(now);
+          osc.stop(now + 0.24);
+
+        } else if (type === 'thunder') {
+          const buf = this.createNoiseBuffer('brown', 3.4);
+          const src = this.ctx.createBufferSource();
+          src.buffer = buf;
+          const filter = this.ctx.createBiquadFilter();
+          filter.type = 'lowpass';
+          filter.frequency.setValueAtTime(160, now);
+          filter.frequency.exponentialRampToValueAtTime(55, now + 3.0);
+
+          const gain = this.ctx.createGain();
+          gain.gain.setValueAtTime(0.001, now);
+          gain.gain.linearRampToValueAtTime(0.32, now + 0.18);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + 3.2);
+
+          src.connect(filter);
+          filter.connect(gain);
+          gain.connect(this.masterGain);
+          src.start(now);
+
+        } else if (type === 'heartbeat') {
+          [0, 0.24].forEach((offset, idx) => {
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(idx === 0 ? 64 : 52, now + offset);
+            osc.frequency.exponentialRampToValueAtTime(28, now + offset + 0.18);
+            gain.gain.setValueAtTime(0.001, now + offset);
+            gain.gain.linearRampToValueAtTime(idx === 0 ? 0.28 : 0.18, now + offset + 0.03);
+            gain.gain.exponentialRampToValueAtTime(0.0001, now + offset + 0.22);
+            osc.connect(gain);
+            gain.connect(this.masterGain);
+            osc.start(now + offset);
+            osc.stop(now + offset + 0.24);
+          });
+        } else if (type === 'metal_city') {
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'triangle';
+          const base = 320 + Math.random() * 240;
+          osc.frequency.setValueAtTime(base, now);
+          osc.frequency.exponentialRampToValueAtTime(base * 0.92, now + 0.7);
+          gain.gain.setValueAtTime(0.0001, now);
+          gain.gain.linearRampToValueAtTime(0.035, now + 0.05);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.75);
+          osc.connect(gain);
+          gain.connect(this.masterGain);
+          osc.start(now);
+          osc.stop(now + 0.78);
+        }
+      }
+
+      updateSoundscape() {
+        this.init();
+        this.clearCurrentPatch();
+
+        if (!state.isPlaying) {
+          this.masterGain.gain.setTargetAtTime(0.0001, this.ctx.currentTime, 0.2);
+          return;
+        }
+
+        const now = this.ctx.currentTime;
+        const colorId = state.color.id;
+        const modeId = state.mode.id;
+        const intensity = state.intensity;
+
+        let volumeScale = 1.0;
+        if (colorId === 'violeta' && modeId === 'duelo') volumeScale = 0.32;
+        if (colorId === 'azul' && modeId === 'duelo') volumeScale = 0.55;
+
+        const targetMaster = intensity.gain * volumeScale;
+        this.masterGain.gain.setTargetAtTime(targetMaster, now, 0.35);
+
+        // Regla transversal: grillos/cigarras en Bucólico, Salvaje y Náufrago
+        if (['bucolico', 'salvaje', 'naufrago'].includes(modeId)) {
+          const cricketVol = modeId === 'salvaje' ? 0.032 : 0.020;
+          this.startCricketsLayer(cricketVol);
+        }
+
+        // Regla transversal: todos los Festivos musicales
+        if (modeId === 'festivo') {
+          this.startFestiveMusic(colorId);
+        }
+
+        let noiseType = 'pink';
+        let baseFreq = 400;
+        let filterType = 'lowpass';
+        let qVal = 0.8;
+        let lfoRate = 0.04;
+        let lfoDepth = 25;
+        let noiseGainVal = 0.28;
+
+        switch (colorId) {
+          case 'azul':
+            noiseType = 'pink';
+            if (modeId === 'bucolico') {
+              baseFreq = 680;
+              lfoRate = 0.18;
+              lfoDepth = 95;
+              noiseGainVal = 0.34;
+            } else if (modeId === 'urbano') {
+              baseFreq = 920;
+              lfoRate = 0.05;
+              lfoDepth = 40;
+              noiseGainVal = 0.28;
+            } else if (modeId === 'duelo') {
+              baseFreq = 210;
+              lfoRate = 0.03;
+              lfoDepth = 15;
+              noiseGainVal = 0.14;
+            } else if (modeId === 'naufrago') {
+              baseFreq = 460;
+              lfoRate = 0.12;
+              lfoDepth = 220;
+              noiseGainVal = 0.38;
+            } else {
+              baseFreq = 390;
+              lfoRate = 0.08;
+              lfoDepth = 75;
+              noiseGainVal = 0.32;
+            }
+            break;
+
+          case 'amarillo':
+            noiseType = 'brown';
+            lfoRate = 0.015;
+            lfoDepth = 12;
+            if (modeId === 'bucolico') {
+              noiseType = 'pink';
+              filterType = 'bandpass';
+              baseFreq = 1250;
+              qVal = 1.4;
+              lfoRate = 0.11;
+              lfoDepth = 240;
+              noiseGainVal = 0.30;
+            } else if (modeId === 'naufrago') {
+              noiseType = 'pink';
+              baseFreq = 380;
+              lfoRate = 0.10;
+              lfoDepth = 140;
+              noiseGainVal = 0.26;
+            } else if (modeId === 'urbano') {
+              baseFreq = 220;
+              noiseGainVal = 0.20;
+            } else if (modeId === 'festivo') {
+              baseFreq = 140;
+              noiseGainVal = 0.12;
+            } else {
+              baseFreq = 310;
+              noiseGainVal = 0.26;
+            }
+            break;
+
+          case 'verde':
+            noiseType = 'pink';
+            filterType = 'bandpass';
+            baseFreq = modeId === 'salvaje' ? 1350 : 940;
+            qVal = 1.1;
+            lfoRate = 0.14;
+            lfoDepth = 260;
+            noiseGainVal = 0.30;
+            break;
+
+          case 'negro':
+            noiseType = 'brown';
+            baseFreq = 135;
+            lfoRate = 0.03;
+            lfoDepth = 18;
+            noiseGainVal = 0.42;
+            break;
+
+          case 'blanco':
+            // Blanco limpio y parejo sin olas ni tinnitus base
+            noiseType = 'white';
+            filterType = 'lowpass';
+            baseFreq = 2600;
+            lfoRate = 0.01;
+            lfoDepth = 10;
+            noiseGainVal = 0.22;
+            break;
+
+          case 'rojo':
+            noiseType = 'brown';
+            baseFreq = 195;
+            lfoRate = 0.05;
+            lfoDepth = 20;
+            noiseGainVal = 0.32;
+            break;
+
+          case 'gris':
+            noiseType = 'pink';
+            if (modeId === 'urbano') {
+              filterType = 'bandpass';
+              baseFreq = 520;
+              qVal = 1.6;
+              lfoRate = 0.07;
+              lfoDepth = 140;
+              noiseGainVal = 0.44;
+            } else {
+              filterType = 'bandpass';
+              baseFreq = 640;
+              qVal = 1.9;
+              lfoRate = 0.05;
+              lfoDepth = 90;
+              noiseGainVal = 0.30;
+            }
+            break;
+
+          case 'marron':
+            noiseType = 'brown';
+            baseFreq = (modeId === 'bucolico' || modeId === 'salvaje') ? 340 : 250;
+            lfoRate = 0.05;
+            lfoDepth = 35;
+            noiseGainVal = 0.38;
+            break;
+
+          case 'naranja':
+            noiseType = 'pink';
+            if (modeId === 'urbano') {
+              noiseType = 'brown';
+              baseFreq = 190;
+              lfoRate = 0.02;
+              lfoDepth = 15;
+              noiseGainVal = 0.24;
+            } else if (modeId === 'naufrago') {
+              baseFreq = 410;
+              lfoRate = 0.11;
+              lfoDepth = 160;
+              noiseGainVal = 0.28;
+            } else {
+              baseFreq = 560;
+              lfoRate = 0.08;
+              lfoDepth = 80;
+              noiseGainVal = 0.26;
+            }
+            break;
+
+          case 'violeta':
+            noiseType = 'brown';
+            if (modeId === 'bucolico') {
+              noiseType = 'pink';
+              baseFreq = 680;
+              lfoRate = 0.07;
+              lfoDepth = 90;
+              noiseGainVal = 0.22;
+            } else if (modeId === 'salvaje') {
+              baseFreq = 440;
+              lfoRate = 0.16;
+              lfoDepth = 210;
+              noiseGainVal = 0.42;
+            } else if (modeId === 'duelo') {
+              baseFreq = 150;
+              noiseGainVal = 0.12;
+            } else {
+              baseFreq = 290;
+              noiseGainVal = 0.28;
+            }
+            break;
+        }
+
+        if (modeId === 'nostalgico') {
+          filterType = 'bandpass';
+          baseFreq = Math.min(baseFreq, 880);
+          qVal = 2.6;
+        } else if (modeId === 'domestico') {
+          baseFreq *= 0.78;
+        }
+
+        baseFreq *= intensity.filterMult;
+
+        const noiseSource = this.ctx.createBufferSource();
+        noiseSource.buffer = this.createNoiseBuffer(noiseType, 5);
+        noiseSource.loop = true;
+
+        const filter = this.ctx.createBiquadFilter();
+        filter.type = filterType;
+        filter.frequency.setValueAtTime(baseFreq, now);
+        filter.Q.value = qVal;
+
+        const noiseGain = this.ctx.createGain();
+        noiseGain.gain.setValueAtTime(0.001, now);
+        noiseGain.gain.linearRampToValueAtTime(noiseGainVal, now + 0.8);
+
+        const lfo = this.ctx.createOscillator();
+        const lfoGain = this.ctx.createGain();
+        lfo.frequency.value = lfoRate;
+        lfoGain.gain.value = lfoDepth;
+        lfo.connect(lfoGain);
+        lfoGain.connect(filter.frequency);
+
+        noiseSource.connect(filter);
+        filter.connect(noiseGain);
+        noiseGain.connect(this.masterGain);
+
+        noiseSource.start(now);
+        lfo.start(now);
+        this.registerNode(noiseSource, noiseGain);
+        this.registerNode(lfo);
+
+        if (colorId === 'amarillo' && modeId !== 'festivo') {
+          const warmOsc = this.ctx.createOscillator();
+          const warmGain = this.ctx.createGain();
+          warmOsc.type = modeId === 'urbano' ? 'sine' : 'triangle';
+          warmOsc.frequency.setValueAtTime(modeId === 'urbano' ? 120 : 174.61, now);
+          warmGain.gain.setValueAtTime(0.0001, now);
+          warmGain.gain.linearRampToValueAtTime(modeId === 'urbano' ? 0.032 : 0.045, now + 1.1);
+          warmOsc.connect(warmGain);
+          warmGain.connect(this.masterGain);
+          warmOsc.start(now);
+          this.registerNode(warmOsc, warmGain);
+        }
+
+        if (colorId === 'naranja' && modeId === 'urbano') {
+          [110, 164.81, 220].forEach(freq => {
+            const osc = this.ctx.createOscillator();
+            const g = this.ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(freq, now);
+            g.gain.setValueAtTime(0.0001, now);
+            g.gain.linearRampToValueAtTime(0.025, now + 1.5);
+            osc.connect(g);
+            g.connect(this.masterGain);
+            osc.start(now);
+            this.registerNode(osc, g);
+          });
+        }
+
+        if (colorId === 'violeta') {
+          if (modeId === 'bucolico') {
+            [293.66, 369.99, 440, 554.37].forEach(freq => {
+              const osc = this.ctx.createOscillator();
+              const g = this.ctx.createGain();
+              osc.type = 'sine';
+              osc.frequency.setValueAtTime(freq, now);
+              g.gain.setValueAtTime(0.0001, now);
+              g.gain.linearRampToValueAtTime(0.022, now + 1.4);
+              osc.connect(g);
+              g.connect(this.masterGain);
+              osc.start(now);
+              this.registerNode(osc, g);
+            });
+          } else if (modeId !== 'duelo' && modeId !== 'festivo') {
+            const neon = this.ctx.createOscillator();
+            const neonFilter = this.ctx.createBiquadFilter();
+            const neonGain = this.ctx.createGain();
+            neon.type = 'sawtooth';
+            neon.frequency.setValueAtTime(120, now);
+            neonFilter.type = 'lowpass';
+            neonFilter.frequency.value = 310;
+            neonGain.gain.setValueAtTime(0.0001, now);
+            neonGain.gain.linearRampToValueAtTime(0.028, now + 1.1);
+            neon.connect(neonFilter);
+            neonFilter.connect(neonGain);
+            neonGain.connect(this.masterGain);
+            neon.start(now);
+            this.registerNode(neon, neonGain);
+          }
+        }
+
+        if (colorId === 'negro' || (modeId === 'duelo' && colorId !== 'violeta' && colorId !== 'azul')) {
+          const grave = this.ctx.createOscillator();
+          const graveGain = this.ctx.createGain();
+          grave.type = 'sine';
+          grave.frequency.setValueAtTime(65.41, now);
+          graveGain.gain.setValueAtTime(0.0001, now);
+          graveGain.gain.linearRampToValueAtTime(0.11, now + 1.2);
+          grave.connect(graveGain);
+          graveGain.connect(this.masterGain);
+          grave.start(now);
+          this.registerNode(grave, graveGain);
+        }
+
+        if (modeId === 'tinnitus' || (colorId === 'negro' && modeId === 'duelo')) {
+          const tinOsc = this.ctx.createOscillator();
+          const tinGain = this.ctx.createGain();
+          tinOsc.type = 'sine';
+          const pitch = (colorId === 'negro' && modeId === 'duelo') ? 1050 : 4450;
+          const vol = (colorId === 'negro' && modeId === 'duelo') ? 0.012 : 0.009;
+
+          tinOsc.frequency.setValueAtTime(pitch, now);
+          tinGain.gain.setValueAtTime(0.0001, now);
+          tinGain.gain.linearRampToValueAtTime(vol, now + 1.5);
+          tinOsc.connect(tinGain);
+          tinGain.connect(this.masterGain);
+          tinOsc.start(now);
+          this.registerNode(tinOsc, tinGain);
+        }
+
+        if (colorId === 'azul' && (modeId === 'urbano' || modeId === 'domestico')) {
+          const rate = modeId === 'urbano' ? 420 : 1850;
+          const timer = setInterval(() => {
+            if (Math.random() > 0.25) this.triggerEvent('rain_pavement');
+          }, rate);
+          this.schedulerTimers.push(timer);
+        }
+
+        if (colorId === 'azul' && modeId === 'duelo') {
+          this.triggerEvent('tear_sob');
+          const timer = setInterval(() => this.triggerEvent('tear_sob'), 3400);
+          this.schedulerTimers.push(timer);
+        }
+
+        if (colorId === 'amarillo' && modeId === 'urbano') {
+          const timer = setInterval(() => {
+            if (Math.random() > 0.45) this.triggerEvent('distant_car');
+          }, 6800);
+          this.schedulerTimers.push(timer);
+        }
+
+        const hasFire =
+          (colorId === 'amarillo' && modeId === 'naufrago') ||
+          (colorId === 'naranja' && modeId !== 'urbano' && modeId !== 'festivo') ||
+          (modeId === 'nostalgico');
+
+        if (hasFire) {
+          const timer = setInterval(() => {
+            if (Math.random() > 0.28) this.triggerEvent('fire_crackle');
+          }, 340);
+          this.schedulerTimers.push(timer);
+        }
+
+        if (colorId === 'marron' && modeId === 'urbano') {
+          const timer = setInterval(() => {
+            if (Math.random() > 0.4) this.triggerEvent('distant_hammer');
+          }, 5600);
+          this.schedulerTimers.push(timer);
+        }
+
+        if (colorId === 'marron' && (modeId === 'bucolico' || modeId === 'salvaje')) {
+          this.triggerEvent('axe_chop');
+          const timer = setInterval(() => {
+            if (Math.random() > 0.25) this.triggerEvent('axe_chop');
+          }, 2600);
+          this.schedulerTimers.push(timer);
+        }
+
+        if (colorId === 'violeta' && modeId === 'salvaje') {
+          this.triggerEvent('thunder');
+          const timer = setInterval(() => {
+            if (Math.random() > 0.35) this.triggerEvent('thunder');
+          }, 5200);
+          this.schedulerTimers.push(timer);
+        }
+
+        if (colorId === 'gris' && modeId === 'urbano') {
+          const timer = setInterval(() => {
+            if (Math.random() > 0.35) this.triggerEvent('metal_city');
+          }, 2100);
+          this.schedulerTimers.push(timer);
+        }
+
+        if (colorId === 'rojo' && modeId !== 'festivo') {
+          this.triggerEvent('heartbeat');
+          const timer = setInterval(() => this.triggerEvent('heartbeat'), 1200);
+          this.schedulerTimers.push(timer);
+        }
+      }
+
+      /**
+       * Renderiza 30 segundos exactos de la mezcla activa usando OfflineAudioContext
+       * y devuelve un Blob en formato WAV PCM de 16 bits.
+       */
+      async renderOfflineWav(durationSec = 30) {
+        const sampleRate = 44100;
+        const totalFrames = sampleRate * durationSec;
+        const OfflineCtx = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+        const offline = new OfflineCtx(2, totalFrames, sampleRate);
+
+        const master = offline.createGain();
+        const colorId = state.color.id;
+        const modeId = state.mode.id;
+        const intensity = state.intensity;
+
+        let volumeScale = 1.0;
+        if (colorId === 'violeta' && modeId === 'duelo') volumeScale = 0.32;
+        if (colorId === 'azul' && modeId === 'duelo') volumeScale = 0.55;
+
+        const targetGain = intensity.gain * volumeScale;
+        master.gain.setValueAtTime(0.0001, 0);
+        master.gain.linearRampToValueAtTime(targetGain, 0.8);
+        master.gain.setValueAtTime(targetGain, durationSec - 1.2);
+        master.gain.linearRampToValueAtTime(0.0001, durationSec);
+
+        const compressor = offline.createDynamicsCompressor();
+        compressor.threshold.value = -16;
+        compressor.knee.value = 20;
+        compressor.ratio.value = 5;
+        master.connect(compressor);
+        compressor.connect(offline.destination);
+
+        const makeNoise = (type, sec) => {
+          const len = Math.floor(sampleRate * sec);
+          const buf = offline.createBuffer(1, len, sampleRate);
+          const out = buf.getChannelData(0);
+          if (type === 'white') {
+            for (let i = 0; i < len; i++) out[i] = (Math.random() * 2 - 1) * 0.45;
+          } else if (type === 'pink') {
+            let b0 = 0, b1 = 0, b2 = 0, b3 = 0, b4 = 0, b5 = 0, b6 = 0;
+            for (let i = 0; i < len; i++) {
+              const w = Math.random() * 2 - 1;
+              b0 = 0.99886 * b0 + w * 0.0555179;
+              b1 = 0.99332 * b1 + w * 0.0750759;
+              b2 = 0.96900 * b2 + w * 0.1538520;
+              b3 = 0.86650 * b3 + w * 0.3104856;
+              b4 = 0.55000 * b4 + w * 0.5329522;
+              b5 = -0.7616 * b5 - w * 0.0168980;
+              out[i] = (b0 + b1 + b2 + b3 + b4 + b5 + b6 + w * 0.5362) * 0.065;
+              b6 = w * 0.115926;
+            }
+          } else {
+            let last = 0;
+            for (let i = 0; i < len; i++) {
+              const w = Math.random() * 2 - 1;
+              out[i] = (last + 0.02 * w) / 1.02;
+              last = out[i];
+              out[i] *= 2.8;
+            }
+          }
+          return buf;
+        };
+
+        // 1. Capa de ruido base por color y modo
+        let noiseType = 'pink';
+        let baseFreq = 400;
+        let filterType = 'lowpass';
+        let qVal = 0.8;
+        let lfoRate = 0.04;
+        let lfoDepth = 25;
+        let noiseGainVal = 0.28;
+
+        switch (colorId) {
+          case 'azul':
+            noiseType = 'pink';
+            if (modeId === 'bucolico') { baseFreq = 680; lfoRate = 0.18; lfoDepth = 95; noiseGainVal = 0.34; }
+            else if (modeId === 'urbano') { baseFreq = 920; lfoRate = 0.05; lfoDepth = 40; noiseGainVal = 0.28; }
+            else if (modeId === 'duelo') { baseFreq = 210; lfoRate = 0.03; lfoDepth = 15; noiseGainVal = 0.14; }
+            else if (modeId === 'naufrago') { baseFreq = 460; lfoRate = 0.12; lfoDepth = 220; noiseGainVal = 0.38; }
+            else { baseFreq = 390; lfoRate = 0.08; lfoDepth = 75; noiseGainVal = 0.32; }
+            break;
+          case 'amarillo':
+            noiseType = 'brown'; lfoRate = 0.015; lfoDepth = 12;
+            if (modeId === 'bucolico') { noiseType = 'pink'; filterType = 'bandpass'; baseFreq = 1250; qVal = 1.4; lfoRate = 0.11; lfoDepth = 240; noiseGainVal = 0.30; }
+            else if (modeId === 'naufrago') { noiseType = 'pink'; baseFreq = 380; lfoRate = 0.10; lfoDepth = 140; noiseGainVal = 0.26; }
+            else if (modeId === 'urbano') { baseFreq = 220; noiseGainVal = 0.20; }
+            else if (modeId === 'festivo') { baseFreq = 140; noiseGainVal = 0.12; }
+            else { baseFreq = 310; noiseGainVal = 0.26; }
+            break;
+          case 'verde':
+            noiseType = 'pink'; filterType = 'bandpass'; baseFreq = modeId === 'salvaje' ? 1350 : 940; qVal = 1.1; lfoRate = 0.14; lfoDepth = 260; noiseGainVal = 0.30;
+            break;
+          case 'negro':
+            noiseType = 'brown'; baseFreq = 135; lfoRate = 0.03; lfoDepth = 18; noiseGainVal = 0.42;
+            break;
+          case 'blanco':
+            noiseType = 'white'; filterType = 'lowpass'; baseFreq = 2600; lfoRate = 0.01; lfoDepth = 10; noiseGainVal = 0.22;
+            break;
+          case 'rojo':
+            noiseType = 'brown'; baseFreq = 195; lfoRate = 0.05; lfoDepth = 20; noiseGainVal = 0.32;
+            break;
+          case 'gris':
+            noiseType = 'pink'; filterType = 'bandpass';
+            if (modeId === 'urbano') { baseFreq = 520; qVal = 1.6; lfoRate = 0.07; lfoDepth = 140; noiseGainVal = 0.44; }
+            else { baseFreq = 640; qVal = 1.9; lfoRate = 0.05; lfoDepth = 90; noiseGainVal = 0.30; }
+            break;
+          case 'marron':
+            noiseType = 'brown'; baseFreq = (modeId === 'bucolico' || modeId === 'salvaje') ? 340 : 250; lfoRate = 0.05; lfoDepth = 35; noiseGainVal = 0.38;
+            break;
+          case 'naranja':
+            noiseType = 'pink';
+            if (modeId === 'urbano') { noiseType = 'brown'; baseFreq = 190; lfoRate = 0.02; lfoDepth = 15; noiseGainVal = 0.24; }
+            else if (modeId === 'naufrago') { baseFreq = 410; lfoRate = 0.11; lfoDepth = 160; noiseGainVal = 0.28; }
+            else { baseFreq = 560; lfoRate = 0.08; lfoDepth = 80; noiseGainVal = 0.26; }
+            break;
+          case 'violeta':
+            noiseType = 'brown';
+            if (modeId === 'bucolico') { noiseType = 'pink'; baseFreq = 680; lfoRate = 0.07; lfoDepth = 90; noiseGainVal = 0.22; }
+            else if (modeId === 'salvaje') { baseFreq = 440; lfoRate = 0.16; lfoDepth = 210; noiseGainVal = 0.42; }
+            else if (modeId === 'duelo') { baseFreq = 150; noiseGainVal = 0.12; }
+            else { baseFreq = 290; noiseGainVal = 0.28; }
+            break;
+        }
+
+        if (modeId === 'nostalgico') {
+          filterType = 'bandpass';
+          baseFreq = Math.min(baseFreq, 880);
+          qVal = 2.6;
+        } else if (modeId === 'domestico') {
+          baseFreq *= 0.78;
+        }
+        baseFreq *= intensity.filterMult;
+
+        const nSrc = offline.createBufferSource();
+        nSrc.buffer = makeNoise(noiseType, durationSec);
+        const filter = offline.createBiquadFilter();
+        filter.type = filterType;
+        filter.frequency.value = baseFreq;
+        filter.Q.value = qVal;
+
+        const lfo = offline.createOscillator();
+        const lfoG = offline.createGain();
+        lfo.frequency.value = lfoRate;
+        lfoG.gain.value = lfoDepth;
+        lfo.connect(lfoG);
+        lfoG.connect(filter.frequency);
+
+        const nGain = offline.createGain();
+        nGain.gain.value = noiseGainVal;
+        nSrc.connect(filter);
+        filter.connect(nGain);
+        nGain.connect(master);
+        nSrc.start(0);
+        lfo.start(0);
+
+        // 2. Grillos en Bucólico, Salvaje, Náufrago
+        if (['bucolico', 'salvaje', 'naufrago'].includes(modeId)) {
+          const cVol = modeId === 'salvaje' ? 0.032 : 0.020;
+          const carrier = offline.createOscillator();
+          carrier.frequency.value = 4150;
+          const chirp = offline.createOscillator();
+          chirp.frequency.value = 22;
+          const rhythm = offline.createOscillator();
+          rhythm.frequency.value = 0.45;
+          const vca = offline.createGain();
+          vca.gain.value = 0.0001;
+          const d1 = offline.createGain(); d1.gain.value = cVol * 0.6;
+          const d2 = offline.createGain(); d2.gain.value = cVol * 0.5;
+          const bp = offline.createBiquadFilter();
+          bp.type = 'bandpass'; bp.frequency.value = 4200; bp.Q.value = 4;
+          chirp.connect(d1); d1.connect(vca.gain);
+          rhythm.connect(d2); d2.connect(vca.gain);
+          carrier.connect(bp); bp.connect(vca); vca.connect(master);
+          carrier.start(0); chirp.start(0); rhythm.start(0);
+        }
+
+        // 3. Festivos musicales
+        if (modeId === 'festivo') {
+          const scales = {
+            azul: [261.63, 329.63, 392.00, 493.88, 587.33],
+            amarillo: [65.41, 73.42, 82.41, 98.00],
+            verde: [293.66, 349.23, 440.00, 523.25],
+            negro: [110.00, 130.81, 164.81, 196.00],
+            blanco: [329.63, 392.00, 493.88, 659.25],
+            rojo: [196.00, 246.94, 293.66, 369.99],
+            gris: [220.00, 261.63, 329.63, 392.00],
+            marron: [174.61, 220.00, 261.63, 329.63],
+            naranja: [246.94, 293.66, 369.99, 440.00],
+            violeta: [207.65, 246.94, 311.13, 392.00]
+          };
+          const notes = scales[colorId] || scales.azul;
+          const isClub = colorId === 'amarillo';
+          const busF = offline.createBiquadFilter();
+          busF.type = 'lowpass';
+          busF.frequency.value = isClub ? 195 : 2200;
+          busF.Q.value = isClub ? 2.8 : 0.7;
+          busF.connect(master);
+
+          const stepSec = isClub ? 0.48 : 0.65;
+          let step = 0;
+          for (let t = 0.2; t < durationSec - 0.8; t += stepSec) {
+            if (step % 2 === 0 || isClub) {
+              const ko = offline.createOscillator();
+              const kg = offline.createGain();
+              ko.frequency.setValueAtTime(isClub ? 95 : 75, t);
+              ko.frequency.exponentialRampToValueAtTime(36, t + 0.18);
+              kg.gain.setValueAtTime(0.0001, t);
+              kg.gain.linearRampToValueAtTime(isClub ? 0.36 : 0.12, t + 0.015);
+              kg.gain.exponentialRampToValueAtTime(0.0001, t + 0.24);
+              ko.connect(kg); kg.connect(busF);
+              ko.start(t); ko.stop(t + 0.26);
+            }
+            const freq = notes[step % notes.length];
+            const osc = offline.createOscillator();
+            const g = offline.createGain();
+            osc.type = colorId === 'azul' ? 'sine' : 'triangle';
+            osc.frequency.setValueAtTime(freq, t);
+            g.gain.setValueAtTime(0.0001, t);
+            g.gain.linearRampToValueAtTime(isClub ? 0.14 : 0.075, t + 0.04);
+            g.gain.exponentialRampToValueAtTime(0.0001, t + 0.75);
+            osc.connect(g); g.connect(busF);
+            osc.start(t); osc.stop(t + 0.78);
+            step++;
+          }
+        }
+
+        // 4. Drones armónicos y Tinnitus
+        if (colorId === 'amarillo' && modeId !== 'festivo') {
+          const wOsc = offline.createOscillator();
+          const wG = offline.createGain();
+          wOsc.type = modeId === 'urbano' ? 'sine' : 'triangle';
+          wOsc.frequency.value = modeId === 'urbano' ? 120 : 174.61;
+          wG.gain.value = modeId === 'urbano' ? 0.032 : 0.045;
+          wOsc.connect(wG); wG.connect(master); wOsc.start(0);
+        }
+
+        if (colorId === 'naranja' && modeId === 'urbano') {
+          [110, 164.81, 220].forEach(f => {
+            const o = offline.createOscillator();
+            const g = offline.createGain();
+            o.frequency.value = f; g.gain.value = 0.025;
+            o.connect(g); g.connect(master); o.start(0);
+          });
+        }
+
+        if (colorId === 'violeta') {
+          if (modeId === 'bucolico') {
+            [293.66, 369.99, 440, 554.37].forEach(f => {
+              const o = offline.createOscillator();
+              const g = offline.createGain();
+              o.frequency.value = f; g.gain.value = 0.022;
+              o.connect(g); g.connect(master); o.start(0);
+            });
+          } else if (modeId !== 'duelo' && modeId !== 'festivo') {
+            const neon = offline.createOscillator();
+            const nf = offline.createBiquadFilter();
+            const ng = offline.createGain();
+            neon.type = 'sawtooth'; neon.frequency.value = 120;
+            nf.type = 'lowpass'; nf.frequency.value = 310;
+            ng.gain.value = 0.028;
+            neon.connect(nf); nf.connect(ng); ng.connect(master); neon.start(0);
+          }
+        }
+
+        if (colorId === 'negro' || (modeId === 'duelo' && colorId !== 'violeta' && colorId !== 'azul')) {
+          const gr = offline.createOscillator();
+          const gg = offline.createGain();
+          gr.frequency.value = 65.41; gg.gain.value = 0.11;
+          gr.connect(gg); gg.connect(master); gr.start(0);
+        }
+
+        if (modeId === 'tinnitus' || (colorId === 'negro' && modeId === 'duelo')) {
+          const tin = offline.createOscillator();
+          const tg = offline.createGain();
+          tin.frequency.value = (colorId === 'negro' && modeId === 'duelo') ? 1050 : 4450;
+          tg.gain.value = (colorId === 'negro' && modeId === 'duelo') ? 0.012 : 0.009;
+          tin.connect(tg); tg.connect(master); tin.start(0);
+        }
+
+        // 5. Eventos discretos a lo largo de los 30s
+        if (colorId === 'azul' && (modeId === 'urbano' || modeId === 'domestico')) {
+          const step = modeId === 'urbano' ? 0.42 : 1.85;
+          for (let t = 0.3; t < durationSec - 0.5; t += step) {
+            if (Math.random() > 0.25) {
+              const o = offline.createOscillator();
+              const g = offline.createGain();
+              const f = 1100 + Math.random() * 850;
+              o.frequency.setValueAtTime(f, t);
+              o.frequency.exponentialRampToValueAtTime(f * 1.45, t + 0.06);
+              g.gain.setValueAtTime(0.0001, t);
+              g.gain.linearRampToValueAtTime(0.055, t + 0.008);
+              g.gain.exponentialRampToValueAtTime(0.0001, t + 0.11);
+              o.connect(g); g.connect(master); o.start(t); o.stop(t + 0.12);
+            }
+          }
+        }
+
+        if (colorId === 'azul' && modeId === 'duelo') {
+          for (let t = 0.5; t < durationSec - 1.2; t += 3.4) {
+            const d = offline.createOscillator();
+            const dg = offline.createGain();
+            d.frequency.setValueAtTime(780, t);
+            d.frequency.exponentialRampToValueAtTime(1240, t + 0.09);
+            dg.gain.setValueAtTime(0.0001, t);
+            dg.gain.linearRampToValueAtTime(0.05, t + 0.01);
+            dg.gain.exponentialRampToValueAtTime(0.0001, t + 0.16);
+            d.connect(dg); dg.connect(master); d.start(t); d.stop(t + 0.18);
+          }
+        }
+
+        const hasFire = (colorId === 'amarillo' && modeId === 'naufrago') ||
+                        (colorId === 'naranja' && modeId !== 'urbano' && modeId !== 'festivo') ||
+                        (modeId === 'nostalgico');
+        if (hasFire) {
+          for (let t = 0.2; t < durationSec - 0.2; t += 0.34) {
+            if (Math.random() > 0.28) {
+              const s = offline.createBufferSource();
+              s.buffer = makeNoise('white', 0.045);
+              const bp = offline.createBiquadFilter();
+              bp.type = 'bandpass'; bp.frequency.value = 2100 + Math.random() * 2600; bp.Q.value = 3.2;
+              const g = offline.createGain();
+              g.gain.setValueAtTime(0.065, t);
+              g.gain.exponentialRampToValueAtTime(0.0001, t + 0.04);
+              s.connect(bp); bp.connect(g); g.connect(master); s.start(t);
+            }
+          }
+        }
+
+        if (colorId === 'marron' && (modeId === 'bucolico' || modeId === 'salvaje')) {
+          for (let t = 0.8; t < durationSec - 0.5; t += 2.6) {
+            const o = offline.createOscillator();
+            const og = offline.createGain();
+            o.type = 'triangle';
+            o.frequency.setValueAtTime(145, t);
+            o.frequency.exponentialRampToValueAtTime(48, t + 0.14);
+            og.gain.setValueAtTime(0.24, t);
+            og.gain.exponentialRampToValueAtTime(0.0001, t + 0.18);
+            o.connect(og); og.connect(master); o.start(t); o.stop(t + 0.19);
+          }
+        }
+
+        if (colorId === 'violeta' && modeId === 'salvaje') {
+          for (let t = 1.0; t < durationSec - 3.6; t += 5.2) {
+            const s = offline.createBufferSource();
+            s.buffer = makeNoise('brown', 3.4);
+            const lp = offline.createBiquadFilter();
+            lp.type = 'lowpass';
+            lp.frequency.setValueAtTime(160, t);
+            lp.frequency.exponentialRampToValueAtTime(55, t + 3.0);
+            const g = offline.createGain();
+            g.gain.setValueAtTime(0.001, t);
+            g.gain.linearRampToValueAtTime(0.32, t + 0.18);
+            g.gain.exponentialRampToValueAtTime(0.0001, t + 3.2);
+            s.connect(lp); lp.connect(g); g.connect(master); s.start(t);
+          }
+        }
+
+        if (colorId === 'rojo' && modeId !== 'festivo') {
+          for (let t = 0.3; t < durationSec - 0.6; t += 1.2) {
+            [0, 0.24].forEach((off, idx) => {
+              const o = offline.createOscillator();
+              const g = offline.createGain();
+              o.frequency.setValueAtTime(idx === 0 ? 64 : 52, t + off);
+              o.frequency.exponentialRampToValueAtTime(28, t + off + 0.18);
+              g.gain.setValueAtTime(0.001, t + off);
+              g.gain.linearRampToValueAtTime(idx === 0 ? 0.28 : 0.18, t + off + 0.03);
+              g.gain.exponentialRampToValueAtTime(0.0001, t + off + 0.22);
+              o.connect(g); g.connect(master); o.start(t + off); o.stop(t + off + 0.24);
+            });
+          }
+        }
+
+        const renderedBuffer = await offline.startRendering();
+        return audioBufferToWavBlob(renderedBuffer);
+      }
+    }
+
+    // Conversor estándar AudioBuffer -> archivo WAV PCM 16-bit
+    function audioBufferToWavBlob(buffer) {
+      const numChannels = buffer.numberOfChannels;
+      const sampleRate = buffer.sampleRate;
+      const format = 1; // PCM
+      const bitDepth = 16;
+      const samples = buffer.length;
+      const blockAlign = numChannels * (bitDepth / 8);
+      const byteRate = sampleRate * blockAlign;
+      const dataSize = samples * blockAlign;
+      const arrayBuffer = new ArrayBuffer(44 + dataSize);
+      const view = new DataView(arrayBuffer);
+
+      const writeString = (offset, str) => {
+        for (let i = 0; i < str.length; i++) {
+          view.setUint8(offset + i, str.charCodeAt(i));
+        }
+      };
+
+      writeString(0, 'RIFF');
+      view.setUint32(4, 36 + dataSize, true);
+      writeString(8, 'WAVE');
+      writeString(12, 'fmt ');
+      view.setUint32(16, 16, true);
+      view.setUint16(20, format, true);
+      view.setUint16(22, numChannels, true);
+      view.setUint32(24, sampleRate, true);
+      view.setUint32(28, byteRate, true);
+      view.setUint16(32, blockAlign, true);
+      view.setUint16(34, bitDepth, true);
+      writeString(36, 'data');
+      view.setUint32(40, dataSize, true);
+
+      const channels = [];
+      for (let ch = 0; ch < numChannels; ch++) {
+        channels.push(buffer.getChannelData(ch));
+      }
+
+      let offset = 44;
+      for (let i = 0; i < samples; i++) {
+        for (let ch = 0; ch < numChannels; ch++) {
+          let sample = Math.max(-1, Math.min(1, channels[ch][i]));
+          sample = sample < 0 ? sample * 0x8000 : sample * 0x7FFF;
+          view.setInt16(offset, sample, true);
+          offset += 2;
+        }
+      }
+
+      return new Blob([arrayBuffer], { type: 'audio/wav' });
+    }
+
+    const audioEngine = new SilenceAudioEngine();
+
+    /**
+     * 4. ENSAMBLAJE LITERAL DEL POEMA Y ACTUALIZACIÓN VISUAL
+     */
+    function buildPoemString() {
+      // Unión exacta: [Palabra del color] + [Frase del modo] + [Nombre intensidad] + [Descripción intensidad]
+      const verb = state.color.word;
+      const modePhrase = state.mode.phrase.toLowerCase();
+      const intName = state.intensity.name.toLowerCase();
+      const intDesc = state.intensity.desc.toLowerCase();
+      return `${verb} ${modePhrase} ${intName} ${intDesc}`;
+    }
+
+    function getHaikuLines() {
+      const titleLine = `${state.color.name} ${state.mode.name}.`;
+      const verse1 = `${state.color.word} ${state.mode.phrase.toLowerCase()} ${state.intensity.name.toLowerCase()},`;
+      const verse2 = `${state.intensity.desc.toLowerCase()}.`;
+      return [titleLine, verse1, verse2];
+    }
+
+    function renderGrids() {
+      const colorGrid = document.getElementById('colorGrid');
+      const modeGrid = document.getElementById('modeGrid');
+      const intensityGrid = document.getElementById('intensityGrid');
+
+      colorGrid.innerHTML = COLORS.map(c => {
+        const isSelected = state.color.id === c.id;
+        return `
+          <button data-color="${c.id}" class="color-btn text-left p-4 rounded-xl card-surface flex flex-col justify-between gap-2.5 cursor-pointer ${isSelected ? 'card-selected' : ''}">
+            <div class="flex items-center gap-2.5">
+              <span class="w-4 h-4 rounded-full shrink-0 border border-white/15" style="background-color: ${c.hex}; box-shadow: 0 0 12px ${c.hex}66;"></span>
+              <span class="font-serif-poetic text-2xl text-stone-100 leading-none font-medium">${c.name}</span>
+            </div>
+            <span class="font-serif-poetic italic text-base text-stone-400 leading-none pl-6.5">
+              ${c.word}
+            </span>
+          </button>
+        `;
+      }).join('');
+
+      modeGrid.innerHTML = MODES.map(m => {
+        const isSelected = state.mode.id === m.id;
+        if (m.locked) {
+          return `
+            <button id="pazBtn" class="text-left p-4 rounded-xl border border-dashed border-stone-700/80 bg-stone-900/30 hover:border-amber-300/40 transition-all flex flex-col justify-between gap-2 cursor-pointer opacity-75 hover:opacity-100">
+              <div class="flex items-center justify-between w-full">
+                <span class="font-serif-poetic text-2xl text-stone-300 leading-none font-medium">${m.name}</span>
+                <span class="text-xs text-stone-500">🔒</span>
+              </div>
+              <span class="font-serif-poetic italic text-base text-stone-400 leading-none">
+                ${m.phrase}
+              </span>
+            </button>
+          `;
+        }
+        return `
+          <button data-mode="${m.id}" class="mode-btn text-left p-4 rounded-xl card-surface flex flex-col justify-between gap-2 cursor-pointer ${isSelected ? 'card-selected' : ''}">
+            <span class="font-serif-poetic text-2xl text-stone-100 leading-none font-medium">${m.name}</span>
+            <span class="font-serif-poetic italic text-base text-stone-400 leading-none">${m.phrase}</span>
+          </button>
+        `;
+      }).join('');
+
+      intensityGrid.innerHTML = INTENSITIES.map(item => {
+        const isSelected = state.intensity.id === item.id;
+        return `
+          <button data-intensity="${item.id}" class="intensity-btn text-left p-4 rounded-xl card-surface flex flex-col justify-between gap-1.5 cursor-pointer ${isSelected ? 'card-selected' : ''}">
+            <span class="font-serif-poetic text-2xl text-stone-100 leading-none font-medium">${item.name}</span>
+            <span class="font-serif-poetic italic text-base text-stone-400 leading-snug">${item.desc}</span>
+          </button>
+        `;
+      }).join('');
+
+      document.querySelectorAll('.color-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.color = COLORS.find(c => c.id === btn.dataset.color);
+          applyTheme();
+          updateHeaderAndGrids();
+          audioEngine.updateSoundscape();
+        });
+      });
+
+      document.querySelectorAll('.mode-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.mode = MODES.find(m => m.id === btn.dataset.mode);
+          document.getElementById('pazNotice').classList.add('hidden');
+          updateHeaderAndGrids();
+          audioEngine.updateSoundscape();
+        });
+      });
+
+      const pazBtn = document.getElementById('pazBtn');
+      if (pazBtn) {
+        pazBtn.addEventListener('click', () => {
+          document.getElementById('pazNotice').classList.remove('hidden');
+        });
+      }
+
+      document.querySelectorAll('.intensity-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.intensity = INTENSITIES.find(i => i.id === btn.dataset.intensity);
+          updateHeaderAndGrids();
+          audioEngine.updateSoundscape();
+        });
+      });
+    }
+
+    function applyTheme() {
+      document.documentElement.style.setProperty('--bg-base', state.color.bgTint);
+      document.documentElement.style.setProperty('--accent-glow', state.color.glow);
+      document.documentElement.style.setProperty('--accent-solid', state.color.hex);
+      document.getElementById('statusDot').style.backgroundColor = state.color.hex;
+    }
+
+    function updateHeaderAndGrids() {
+      renderGrids();
+      document.getElementById('combinedTitle').textContent = `${state.color.name} ${state.mode.name}`;
+      document.getElementById('constructedPoem').textContent = buildPoemString();
+    }
+
+    /**
+     * 5. ESPECTRO DE SONIDO EN CANVAS (DERECHA DEL CABEZOTE)
+     */
+    const canvas = document.getElementById('spectrumCanvas');
+    const ctx2d = canvas.getContext('2d');
+    let phase = 0;
+
+    function resizeCanvas() {
+      const rect = canvas.getBoundingClientRect();
+      if (rect.width > 0 && rect.height > 0) {
+        canvas.width = rect.width * window.devicePixelRatio;
+        canvas.height = rect.height * window.devicePixelRatio;
+      }
+    }
+
+    function drawSpectrum() {
+      const w = canvas.width;
+      const h = canvas.height;
+      if (w > 0 && h > 0) {
+        ctx2d.clearRect(0, 0, w, h);
+
+        const barCount = 36;
+        const barWidth = (w / barCount) * 0.55;
+        const gap = w / barCount;
+
+        let freqData = null;
+        if (audioEngine.analyser && state.isPlaying) {
+          freqData = new Uint8Array(audioEngine.analyser.frequencyBinCount);
+          audioEngine.analyser.getByteFrequencyData(freqData);
+        }
+
+        ctx2d.fillStyle = state.color ? state.color.hex : '#3b82f6';
+
+        for (let i = 0; i < barCount; i++) {
+          let level = 0.08;
+          if (freqData && state.isPlaying) {
+            const idx = Math.min(freqData.length - 1, Math.floor((i / barCount) * (freqData.length * 0.75)));
+            level = Math.max(0.08, (freqData[idx] / 255) * (state.intensity.gain * 1.45));
+          } else {
+            level = 0.08 + Math.abs(Math.sin(phase + i * 0.25)) * 0.08;
+          }
+
+          const barHeight = Math.min(h * 0.82, level * h);
+          const x = i * gap + (gap - barWidth) / 2;
+          const y = (h - barHeight) / 2;
+
+          ctx2d.globalAlpha = 0.35 + level * 0.65;
+          ctx2d.beginPath();
+          ctx2d.roundRect(x, y, barWidth, barHeight, 3);
+          ctx2d.fill();
+        }
+        ctx2d.globalAlpha = 1;
+      }
+
+      phase += 0.04;
+      requestAnimationFrame(drawSpectrum);
+    }
+
+    /**
+     * 6. EVENTOS DE NAVEGACIÓN, SONIDO PURO Y CERTIFICADO
+     */
+    renderWelcomeWords();
+
+    document.getElementById('enterBtn').addEventListener('click', () => {
+      audioEngine.init();
+      playEntranceDispersion(() => {
+        document.getElementById('welcomeScreen').classList.add('hidden');
+        document.getElementById('workshopScreen').classList.remove('hidden');
+        resizeCanvas();
+        applyTheme();
+        updateHeaderAndGrids();
+        audioEngine.updateSoundscape();
+      });
+    });
+
+    document.getElementById('pureSoundBtn').addEventListener('click', () => {
+      state.isPlaying = true;
+      document.getElementById('togglePlayBtn').textContent = 'Silenciar';
+      audioEngine.resetPureSound();
+    });
+
+    document.getElementById('togglePlayBtn').addEventListener('click', () => {
+      state.isPlaying = !state.isPlaying;
+      document.getElementById('togglePlayBtn').textContent = state.isPlaying ? 'Silenciar' : 'Escuchar';
+      audioEngine.updateSoundscape();
+    });
+
+    document.getElementById('closePazNotice').addEventListener('click', () => {
+      document.getElementById('pazNotice').classList.add('hidden');
+    });
+
+    document.getElementById('openCertBtn').addEventListener('click', () => {
+      const serial = `REG. N.º ${Math.floor(100 + Math.random() * 899)}`;
+      const today = new Date().toLocaleDateString('es-CO', { year: 'numeric', month: '2-digit', day: '2-digit' });
+      const combinedName = `${state.color.name} ${state.mode.name}`;
+      const [line1, line2, line3] = getHaikuLines();
+
+      document.getElementById('certSerial').textContent = serial;
+      document.getElementById('certDate').textContent = today;
+      document.getElementById('certOriginName').textContent = combinedName;
+      document.getElementById('certColorSwatch').style.backgroundColor = state.color.hex;
+      document.getElementById('certSealCircle').style.borderColor = state.color.hex;
+
+      document.getElementById('haikuLine1').textContent = line1;
+      document.getElementById('haikuLine2').textContent = line2;
+      document.getElementById('haikuLine3').textContent = line3;
+
+      document.getElementById('certificateModal').classList.remove('hidden');
+    });
+
+    document.getElementById('closeCertBtn').addEventListener('click', () => {
+      document.getElementById('certificateModal').classList.add('hidden');
+    });
+
+    // Descargar Audio WAV de 30 segundos
+    document.getElementById('downloadWavBtn').addEventListener('click', async () => {
+      const btn = document.getElementById('downloadWavBtn');
+      const originalText = btn.textContent;
+      btn.textContent = 'Generando audio (30s)...';
+      btn.disabled = true;
+
+      try {
+        const wavBlob = await audioEngine.renderOfflineWav(30);
+        const url = URL.createObjectURL(wavBlob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = `silencio-${state.color.id}-${state.mode.id}-30s.wav`;
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(url), 4000);
+      } catch (err) {
+        console.error(err);
+      } finally {
+        btn.textContent = originalText;
+        btn.disabled = false;
+      }
+    });
+
+    // Descargar Certificado Oficial como PNG
+    document.getElementById('downloadCertBtn').addEventListener('click', () => {
+      const ownerName = document.getElementById('customSilenceName').value.trim() || 'Portador Anónimo';
+      const combinedName = `${state.color.name} ${state.mode.name}`;
+      const [line1, line2, line3] = getHaikuLines();
+      const serial = document.getElementById('certSerial').textContent;
+      const dateText = document.getElementById('certDate').textContent;
+
+      const c = document.createElement('canvas');
+      c.width = 1080;
+      c.height = 720;
+      const g = c.getContext('2d');
+
+      // Fondo papel pergamino marfil
+      g.fillStyle = '#f3eee3';
+      g.fillRect(0, 0, c.width, c.height);
+
+      // Marco doble institucional
+      g.strokeStyle = '#a8a092';
+      g.lineWidth = 2;
+      g.strokeRect(36, 36, c.width - 72, c.height - 72);
+      g.strokeStyle = '#c9c1b4';
+      g.lineWidth = 1;
+      g.strokeRect(48, 48, c.width - 96, c.height - 96);
+
+      // Encabezado
+      g.fillStyle = '#57534e';
+      g.font = '15px monospace';
+      g.fillText('SISTEMA DE COMERCIO INTANGIBLE', 84, 102);
+
+      g.textAlign = 'right';
+      g.fillText(`${serial}  ·  ${dateText}`, c.width - 84, 102);
+      g.textAlign = 'left';
+
+      g.fillStyle = '#1c1917';
+      g.font = '600 44px Georgia, serif';
+      g.fillText('Certificado de Autenticidad.', 84, 156);
+
+      // Línea divisoria
+      g.strokeStyle = '#cfc7b8';
+      g.beginPath();
+      g.moveTo(84, 180);
+      g.lineTo(c.width - 84, 180);
+      g.stroke();
+
+      // Párrafo de certificación con ajuste automático de línea
+      const fullBody = `El sistema de comercio intangible certifica la calidad y la denominación de origen del silencio ${combinedName} a nombre y propiedad de ${ownerName}.`;
+      g.fillStyle = '#292524';
+      g.font = '26px Georgia, serif';
+
+      const words = fullBody.split(' ');
+      let line = '';
+      let y = 234;
+      for (let i = 0; i < words.length; i++) {
+        const test = line + words[i] + ' ';
+        if (g.measureText(test).width > c.width - 172 && i > 0) {
+          g.fillText(line.trim(), 84, y);
+          line = words[i] + ' ';
+          y += 38;
+        } else {
+          line = test;
+        }
+      }
+      g.fillText(line.trim(), 84, y);
+
+      // Caja de Descripción del producto (Haiku)
+      const boxY = y + 36;
+      g.fillStyle = 'rgba(28, 25, 23, 0.04)';
+      g.fillRect(84, boxY, c.width - 168, 195);
+      g.strokeStyle = '#c8c0b2';
+      g.strokeRect(84, boxY, c.width - 168, 195);
+
+      g.fillStyle = '#57534e';
+      g.font = '14px monospace';
+      g.fillText('DESCRIPCIÓN DEL PRODUCTO:', 112, boxY + 34);
+
+      // Muestra circular del color
+      g.fillStyle = state.color.hex;
+      g.beginPath();
+      g.arc(c.width - 122, boxY + 28, 9, 0, Math.PI * 2);
+      g.fill();
+
+      // 3 versos tipo haiku
+      g.fillStyle = '#1c1917';
+      g.font = '600 30px Georgia, serif';
+      g.fillText(line1, 112, boxY + 80);
+
+      g.font = 'italic 28px Georgia, serif';
+      g.fillText(line2, 112, boxY + 122);
+      g.fillText(line3, 112, boxY + 162);
+
+      // Sello circular en esquina inferior derecha
+      const sealX = c.width - 155;
+      const sealY = c.height - 115;
+      g.save();
+      g.translate(sealX, sealY);
+      g.rotate(-0.12);
+      g.strokeStyle = state.color.hex;
+      g.lineWidth = 2.5;
+      g.beginPath();
+      g.arc(0, 0, 44, 0, Math.PI * 2);
+      g.stroke();
+
+      g.fillStyle = '#292524';
+      g.font = 'bold 9px monospace';
+      g.textAlign = 'center';
+      g.fillText('COMERCIO', 0, -10);
+      g.fillText('INTANGIBLE', 0, 3);
+      g.fillText('VERIFICADO', 0, 16);
+      g.restore();
+
+      g.textAlign = 'left';
+      g.fillStyle = '#78716c';
+      g.font = '13px monospace';
+      g.fillText('EL TALLER DE SILENCIOS  ·  MANUFACTURA SONORA', 84, c.height - 96);
+
+      const link = document.createElement('a');
+      link.download = `certificado-${state.color.id}-${state.mode.id}.png`;
+      link.href = c.toDataURL('image/png');
+      link.click();
+    });
+
+    window.addEventListener('resize', resizeCanvas);
+    renderGrids();
+    drawSpectrum();
+  </script>
+</body>
+</html>
