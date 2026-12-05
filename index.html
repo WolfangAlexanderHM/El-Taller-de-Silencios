@@ -149,6 +149,11 @@
       </div>
 
       <div class="flex flex-wrap items-center gap-2.5 self-start sm:self-auto">
+        <!-- Botón Aleatorio -->
+        <button id="randomBtn" class="px-4 py-2.5 rounded-full card-surface text-xs font-mono-label text-stone-200 hover:text-white cursor-pointer">
+          Aleatorio
+        </button>
+
         <!-- Botón Sonido Puro -->
         <button id="pureSoundBtn" class="px-4 py-2.5 rounded-full card-surface text-xs font-mono-label text-stone-200 hover:text-white flex items-center gap-2 cursor-pointer">
           <span id="pureSoundDot" class="w-2 h-2 rounded-full bg-emerald-400"></span>
@@ -397,16 +402,16 @@
     ];
 
     const MODES = [
-      { id: 'tinnitus',   name: 'Tinnitus',   phrase: 'Lo Inabsoluto' },
-      { id: 'naufrago',   name: 'Náufrago',   phrase: 'La Soledad' },
-      { id: 'urbano',     name: 'Urbano',     phrase: 'Lo Metalico' },
-      { id: 'festivo',    name: 'Festivo',    phrase: 'La Felicidad' },
-      { id: 'bucolico',   name: 'Bucólico',   phrase: 'Lo Pastoríl' },
-      { id: 'salvaje',    name: 'Salvaje',    phrase: 'La Vorágine' },
-      { id: 'domestico',  name: 'Doméstico',  phrase: 'Lo Costumbrista' },
-      { id: 'duelo',      name: 'Duelo',      phrase: 'La Resignacion' },
-      { id: 'nostalgico', name: 'Nostálgico', phrase: 'El Pasado' },
-      { id: 'paz',        name: 'Paz',        phrase: 'Lo Absoluto', locked: true }
+      { id: 'tinnitus',   name: 'Tinnitus',   phrase: 'Lo Inabsoluto',  gender: 'm' },
+      { id: 'naufrago',   name: 'Náufrago',   phrase: 'La Soledad',    gender: 'f' },
+      { id: 'urbano',     name: 'Urbano',     phrase: 'Lo Metalico',   gender: 'm' },
+      { id: 'festivo',    name: 'Festivo',    phrase: 'La Felicidad',  gender: 'f' },
+      { id: 'bucolico',   name: 'Bucólico',   phrase: 'Lo Pastoríl',   gender: 'm' },
+      { id: 'salvaje',    name: 'Salvaje',    phrase: 'La Vorágine',   gender: 'f' },
+      { id: 'domestico',  name: 'Doméstico',  phrase: 'Lo Costumbrista',gender: 'm' },
+      { id: 'duelo',      name: 'Duelo',      phrase: 'La Resignacion',gender: 'f' },
+      { id: 'nostalgico', name: 'Nostálgico', phrase: 'El Pasado',     gender: 'm' },
+      { id: 'paz',        name: 'Paz',        phrase: 'Lo Absoluto',   gender: 'm', locked: true }
     ];
 
     const INTENSITIES = [
@@ -868,6 +873,25 @@
           gain.connect(this.masterGain);
           osc.start(now);
           osc.stop(now + 0.78);
+
+        } else if (type === 'footstep') {
+          const buf = this.createNoiseBuffer('brown', 0.16);
+          const src = this.ctx.createBufferSource();
+          src.buffer = buf;
+          const filter = this.ctx.createBiquadFilter();
+          filter.type = 'bandpass';
+          filter.frequency.setValueAtTime(240 + Math.random() * 110, now);
+          filter.Q.value = 2.2;
+
+          const gain = this.ctx.createGain();
+          gain.gain.setValueAtTime(0.001, now);
+          gain.gain.linearRampToValueAtTime(0.14, now + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.15);
+
+          src.connect(filter);
+          filter.connect(gain);
+          gain.connect(this.masterGain);
+          src.start(now);
         }
       }
 
@@ -892,10 +916,11 @@
         const targetMaster = intensity.gain * volumeScale;
         this.masterGain.gain.setTargetAtTime(targetMaster, now, 0.35);
 
-        // Regla transversal: grillos/cigarras en Bucólico, Salvaje y Náufrago
-        if (['bucolico', 'salvaje', 'naufrago'].includes(modeId)) {
-          const cricketVol = modeId === 'salvaje' ? 0.032 : 0.020;
-          this.startCricketsLayer(cricketVol);
+        // Regla transversal: grillos/cigarras solo en Bucólico (suave) y Salvaje (muy atenuado)
+        if (modeId === 'bucolico') {
+          this.startCricketsLayer(0.011);
+        } else if (modeId === 'salvaje') {
+          this.startCricketsLayer(0.0045);
         }
 
         // Regla transversal: todos los Festivos musicales
@@ -1118,6 +1143,88 @@
         this.registerNode(noiseSource, noiseGain);
         this.registerNode(lfo);
 
+        // Náufrago: capa de oleaje y resaca asociada al fuego
+        if (modeId === 'naufrago') {
+          const waveSource = this.ctx.createBufferSource();
+          waveSource.buffer = this.createNoiseBuffer('pink', 6);
+          waveSource.loop = true;
+
+          const waveFilter = this.ctx.createBiquadFilter();
+          waveFilter.type = 'lowpass';
+          waveFilter.frequency.setValueAtTime(420, now);
+          waveFilter.Q.value = 0.7;
+
+          const waveGain = this.ctx.createGain();
+          waveGain.gain.setValueAtTime(0.001, now);
+          waveGain.gain.linearRampToValueAtTime(0.24, now + 1.0);
+
+          const waveLfo = this.ctx.createOscillator();
+          const waveLfoGain = this.ctx.createGain();
+          waveLfo.frequency.value = 0.13;
+          waveLfoGain.gain.value = 180;
+          waveLfo.connect(waveLfoGain);
+          waveLfoGain.connect(waveFilter.frequency);
+
+          waveSource.connect(waveFilter);
+          waveFilter.connect(waveGain);
+          waveGain.connect(this.masterGain);
+
+          waveSource.start(now);
+          waveLfo.start(now);
+          this.registerNode(waveSource, waveGain);
+          this.registerNode(waveLfo);
+        }
+
+        // Salvaje: viento y agua envolventes
+        if (modeId === 'salvaje') {
+          const windSource = this.ctx.createBufferSource();
+          windSource.buffer = this.createNoiseBuffer('pink', 5);
+          windSource.loop = true;
+
+          const windFilter = this.ctx.createBiquadFilter();
+          windFilter.type = 'bandpass';
+          windFilter.frequency.setValueAtTime(760, now);
+          windFilter.Q.value = 1.3;
+
+          const windGain = this.ctx.createGain();
+          windGain.gain.setValueAtTime(0.001, now);
+          windGain.gain.linearRampToValueAtTime(0.24, now + 0.9);
+
+          const windLfo = this.ctx.createOscillator();
+          const windLfoGain = this.ctx.createGain();
+          windLfo.frequency.value = 0.19;
+          windLfoGain.gain.value = 340;
+          windLfo.connect(windLfoGain);
+          windLfoGain.connect(windFilter.frequency);
+
+          windSource.connect(windFilter);
+          windFilter.connect(windGain);
+          windGain.connect(this.masterGain);
+
+          windSource.start(now);
+          windLfo.start(now);
+          this.registerNode(windSource, windGain);
+          this.registerNode(windLfo);
+
+          const waterSource = this.ctx.createBufferSource();
+          waterSource.buffer = this.createNoiseBuffer('pink', 5);
+          waterSource.loop = true;
+
+          const waterFilter = this.ctx.createBiquadFilter();
+          waterFilter.type = 'lowpass';
+          waterFilter.frequency.setValueAtTime(540, now);
+
+          const waterGain = this.ctx.createGain();
+          waterGain.gain.setValueAtTime(0.001, now);
+          waterGain.gain.linearRampToValueAtTime(0.20, now + 1.0);
+
+          waterSource.connect(waterFilter);
+          waterFilter.connect(waterGain);
+          waterGain.connect(this.masterGain);
+          waterSource.start(now);
+          this.registerNode(waterSource, waterGain);
+        }
+
         if (colorId === 'amarillo' && modeId !== 'festivo') {
           const warmOsc = this.ctx.createOscillator();
           const warmGain = this.ctx.createGain();
@@ -1228,8 +1335,9 @@
           this.schedulerTimers.push(timer);
         }
 
+        // Náufrago siempre asocia su sonido al fuego (chisporroteos) junto con las olas
         const hasFire =
-          (colorId === 'amarillo' && modeId === 'naufrago') ||
+          modeId === 'naufrago' ||
           (colorId === 'naranja' && modeId !== 'urbano' && modeId !== 'festivo') ||
           (modeId === 'nostalgico');
 
@@ -1238,6 +1346,14 @@
             if (Math.random() > 0.28) this.triggerEvent('fire_crackle');
           }, 340);
           this.schedulerTimers.push(timer);
+        }
+
+        // Salvaje: pasos periódicos
+        if (modeId === 'salvaje') {
+          const stepTimer = setInterval(() => {
+            if (Math.random() > 0.2) this.triggerEvent('footstep');
+          }, 1150);
+          this.schedulerTimers.push(stepTimer);
         }
 
         if (colorId === 'marron' && modeId === 'urbano') {
@@ -1432,9 +1548,9 @@
         nSrc.start(0);
         lfo.start(0);
 
-        // 2. Grillos en Bucólico, Salvaje, Náufrago
-        if (['bucolico', 'salvaje', 'naufrago'].includes(modeId)) {
-          const cVol = modeId === 'salvaje' ? 0.032 : 0.020;
+        // 2. Grillos en Bucólico (suave) y Salvaje (muy atenuado)
+        if (modeId === 'bucolico' || modeId === 'salvaje') {
+          const cVol = modeId === 'bucolico' ? 0.011 : 0.0045;
           const carrier = offline.createOscillator();
           carrier.frequency.value = 4150;
           const chirp = offline.createOscillator();
@@ -1569,25 +1685,15 @@
               g.gain.setValueAtTime(0.0001, t);
               g.gain.linearRampToValueAtTime(0.055, t + 0.008);
               g.gain.exponentialRampToValueAtTime(0.0001, t + 0.11);
-              o.connect(g); g.connect(master); o.start(t); o.stop(t + 0.12);
+              o.connect(g);
+              g.connect(master);
+              o.start(t);
+              o.stop(t + 0.12);
             }
           }
         }
 
-        if (colorId === 'azul' && modeId === 'duelo') {
-          for (let t = 0.5; t < durationSec - 1.2; t += 3.4) {
-            const d = offline.createOscillator();
-            const dg = offline.createGain();
-            d.frequency.setValueAtTime(780, t);
-            d.frequency.exponentialRampToValueAtTime(1240, t + 0.09);
-            dg.gain.setValueAtTime(0.0001, t);
-            dg.gain.linearRampToValueAtTime(0.05, t + 0.01);
-            dg.gain.exponentialRampToValueAtTime(0.0001, t + 0.16);
-            d.connect(dg); dg.connect(master); d.start(t); d.stop(t + 0.18);
-          }
-        }
-
-        const hasFire = (colorId === 'amarillo' && modeId === 'naufrago') ||
+        const hasFire = modeId === 'naufrago' ||
                         (colorId === 'naranja' && modeId !== 'urbano' && modeId !== 'festivo') ||
                         (modeId === 'nostalgico');
         if (hasFire) {
@@ -1600,6 +1706,24 @@
               const g = offline.createGain();
               g.gain.setValueAtTime(0.065, t);
               g.gain.exponentialRampToValueAtTime(0.0001, t + 0.04);
+              s.connect(bp); bp.connect(g); g.connect(master); s.start(t);
+            }
+          }
+        }
+
+        if (modeId === 'salvaje') {
+          for (let t = 0.4; t < durationSec - 0.3; t += 1.15) {
+            if (Math.random() > 0.2) {
+              const s = offline.createBufferSource();
+              s.buffer = makeNoise('brown', 0.16);
+              const bp = offline.createBiquadFilter();
+              bp.type = 'bandpass';
+              bp.frequency.setValueAtTime(240 + Math.random() * 110, t);
+              bp.Q.value = 2.2;
+              const g = offline.createGain();
+              g.gain.setValueAtTime(0.001, t);
+              g.gain.linearRampToValueAtTime(0.14, t + 0.02);
+              g.gain.exponentialRampToValueAtTime(0.0001, t + 0.15);
               s.connect(bp); bp.connect(g); g.connect(master); s.start(t);
             }
           }
@@ -1710,19 +1834,28 @@
     /**
      * 4. ENSAMBLAJE LITERAL DEL POEMA Y ACTUALIZACIÓN VISUAL
      */
+    function getAdjustedIntensityDesc() {
+      const baseDesc = state.intensity.desc.toLowerCase();
+      if (state.intensity.id === 'susurros') {
+        const pronoun = state.mode.gender === 'f' ? 'ignorarla' : 'ignorarlo';
+        return baseDesc.replace('ignorarlo', pronoun);
+      }
+      return baseDesc;
+    }
+
     function buildPoemString() {
       // Unión exacta: [Palabra del color] + [Frase del modo] + [Nombre intensidad] + [Descripción intensidad]
       const verb = state.color.word;
       const modePhrase = state.mode.phrase.toLowerCase();
       const intName = state.intensity.name.toLowerCase();
-      const intDesc = state.intensity.desc.toLowerCase();
+      const intDesc = getAdjustedIntensityDesc();
       return `${verb} ${modePhrase} ${intName} ${intDesc}`;
     }
 
     function getHaikuLines() {
       const titleLine = `${state.color.name} ${state.mode.name}.`;
       const verse1 = `${state.color.word} ${state.mode.phrase.toLowerCase()} ${state.intensity.name.toLowerCase()},`;
-      const verse2 = `${state.intensity.desc.toLowerCase()}.`;
+      const verse2 = `${getAdjustedIntensityDesc()}.`;
       return [titleLine, verse1, verse2];
     }
 
@@ -1883,22 +2016,22 @@
       phase += 0.04;
       requestAnimationFrame(drawSpectrum);
     }
+    document.getElementById('randomBtn').addEventListener('click', () => {
+      const unlockedModes = MODES.filter(m => !m.locked);
+      const randomColor = COLORS[Math.floor(Math.random() * COLORS.length)];
+      const randomMode = unlockedModes[Math.floor(Math.random() * unlockedModes.length)];
+      const randomIntensity = INTENSITIES[Math.floor(Math.random() * INTENSITIES.length)];
 
-    /**
-     * 6. EVENTOS DE NAVEGACIÓN, SONIDO PURO Y CERTIFICADO
-     */
-    renderWelcomeWords();
+      state.color = randomColor;
+      state.mode = randomMode;
+      state.intensity = randomIntensity;
+      state.isPlaying = true;
+      document.getElementById('togglePlayBtn').textContent = 'Silenciar';
+      document.getElementById('pazNotice').classList.add('hidden');
 
-    document.getElementById('enterBtn').addEventListener('click', () => {
-      audioEngine.init();
-      playEntranceDispersion(() => {
-        document.getElementById('welcomeScreen').classList.add('hidden');
-        document.getElementById('workshopScreen').classList.remove('hidden');
-        resizeCanvas();
-        applyTheme();
-        updateHeaderAndGrids();
-        audioEngine.updateSoundscape();
-      });
+      applyTheme();
+      updateHeaderAndGrids();
+      audioEngine.updateSoundscape();
     });
 
     document.getElementById('pureSoundBtn').addEventListener('click', () => {
@@ -2083,6 +2216,20 @@
       link.download = `certificado-${state.color.id}-${state.mode.id}.png`;
       link.href = c.toDataURL('image/png');
       link.click();
+    });
+
+    // Inicializar pantalla de entrada y transición hacia El Taller de Silencios
+    renderWelcomeWords();
+
+    document.getElementById('enterBtn').addEventListener('click', () => {
+      playEntranceDispersion(() => {
+        document.getElementById('welcomeScreen').classList.add('hidden');
+        document.getElementById('workshopScreen').classList.remove('hidden');
+        applyTheme();
+        updateHeaderAndGrids();
+        resizeCanvas();
+        audioEngine.updateSoundscape();
+      });
     });
 
     window.addEventListener('resize', resizeCanvas);
